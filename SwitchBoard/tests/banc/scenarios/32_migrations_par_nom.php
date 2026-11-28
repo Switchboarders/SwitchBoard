@@ -75,8 +75,9 @@ garderCopieInstallation();
 // --- Installation neuve : la structure figée, la table des migrations, puis les migrations du dépôt ---
 $figee = DatabaseManager::structureFigee();
 $entreesAvecSql = array_filter(json_decode(file_get_contents(DOSSIER_UPDATEJSON.NOM_FICHIER_DB_VERSION), true)['versions'],
-	fn(array $entree) => (int)$entree['noVersion'] > $figee['version'] && (isset($entree['file']) || trim((string)($entree['sql'] ?? '')) !== ''));
-verifie($entreesAvecSql === [], "installation neuve : aucune entrée de dbVersion.json au-dessus de la structure figée {$figee['version']} n'a de SQL, l'installation neuve n'a rien à en appliquer");
+	fn(array $entree) => (int)$entree['noVersion'] > $figee['version'] && (isset($entree['file']) || trim((string)($entree['sql'] ?? '')) !== '')
+		&& ($entree['file'] ?? '') !== basename(FICHIER_TABLE_DES_MIGRATIONS));
+verifie($entreesAvecSql === [], "installation neuve : au-dessus de la structure figée {$figee['version']}, la seule entrée de dbVersion.json avec du SQL est le pont, que l'installation neuve applique elle-même");
 $erreurs = installerBD();
 verifie($erreurs === [], "installation neuve : aucune erreur (".implode(' | ', $erreurs).")");
 preg_match_all('/CREATE TABLE `([a-z_]+)`/', $figee['sql'], $tablesFigees);

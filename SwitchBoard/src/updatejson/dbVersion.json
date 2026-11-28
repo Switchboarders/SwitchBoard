@@ -99,6 +99,7 @@
 		{"noVersion":"136", "sql":""},
 		{"noVersion":"137", "sql":""},
 		{"noVersion":"138", "sql":""},
-		{"noVersion":"139", "sql":""}
+		{"noVersion":"139", "sql":""},
+		{"noVersion":"140", "file":"migrationsappliquees1.sql"}
 	]
 }

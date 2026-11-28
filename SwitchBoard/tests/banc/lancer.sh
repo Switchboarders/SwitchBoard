@@ -68,6 +68,18 @@ composer down -v --remove-orphans >/dev/null 2>&1 || true
 trap nettoyer EXIT
 composer up -d --wait >/dev/null
 
+# Le src/ de la dernière version d'avant la version « pont » (Chantier Versions) : c'est son ancien moteur de mise à
+# jour qui applique le pont aux serveurs existants (voir scenarios/32_pont.php). Un clone sans ce commit ne l'a pas,
+# et ce scénario échoue en le disant.
+COMMIT_AVANT_LE_PONT=abbf1ef
+SRC_AVANT_LE_PONT="$(mktemp)"
+if git -C "$RACINE_DEPOT" archive --format=tar "$COMMIT_AVANT_LE_PONT" SwitchBoard/src >"$SRC_AVANT_LE_PONT" 2>/dev/null; then
+	composer cp "$SRC_AVANT_LE_PONT" banc:/var/banc-src-avant-pont.tar >/dev/null 2>&1
+else
+	echo "Le commit $COMMIT_AVANT_LE_PONT est absent de ce clone : le scénario du pont échouera."
+fi
+rm -f "$SRC_AVANT_LE_PONT"
+
 ECHECS=0
 DEBUT_TOTAL=$SECONDS
 DUREES=""
