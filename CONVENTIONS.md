@@ -103,7 +103,14 @@ problèmes. Mais une panne qui dure ou un bogue de code ne doivent pas rester in
 
 - Une migration doit rester **compatible avec l'ancien code** : un retour arrière remet l'ancien `src/` sans toucher la BD.
 - Ajouts seulement. Tout `NOT NULL` reçoit un `DEFAULT`.
-- Une instruction SQL par entrée de `dbVersion.json`.
+- Une migration est un fichier de `src/updatejson/migrations/`, nommé `AAAAMMJJ-HHMM-description.sql` (date et heure de son
+  écriture, minuscules, sans accents) : voir le `README.md` du dossier et `ReadmeMajAuto.md`.
+- Une instruction SQL par fichier : MariaDB ne défait pas le SQL de structure, et un fichier à plusieurs instructions
+  peut s'arrêter à moitié.
+- **Une migration appliquée ne se modifie jamais** (la mise à jour refuse un fichier dont l'empreinte a changé) : pour la
+  corriger, on en ajoute une nouvelle.
+- Deux migrations écrites en même temps, dans deux branches, doivent pouvoir s'appliquer dans n'importe quel ordre.
+- `dbVersion.json` ne reçoit plus d'entrée : il ne sert qu'au passage des serveurs existants par la version « pont ».
 - **Renommer ou retirer une colonne prend deux versions** : la première cesse de l'utiliser, la seconde la retire.
 - La structure de départ du banc d'essai n'est jamais modifiée : on ajoute des migrations.
 
@@ -113,7 +120,8 @@ Sans décision explicite des mainteneurs, on ne renomme ni ne déplace :
 
 - les scripts cron (`refreshallringgroups.php` et les autres `src/*.php` appelés par cron) ;
 - `managementportal.php`, `token.php`, `mailoauthtoken.php`, `commun/lesconstantes.php` ;
-- le dossier `updatejson/` et le nom du zip des dépendances ;
+- le dossier `updatejson/` et le nom du zip des dépendances (le contenu de `updatejson/` peut changer : son dossier
+  `migrations/` est venu avec les migrations par nom) ;
 - `config/configempty.php` ;
 - le chemin `SwitchBoard/src/` dans le dépôt ;
 - le nid `Docker/web` et les permissions dans le conteneur Docker.
@@ -137,8 +145,8 @@ l'ignore à n'importe quelle profondeur.
 - Travail dans une branche partie de `main`. Le banc passe. Fusion dans `main` **sur demande d'un mainteneur** ; une contribution
   externe arrive par une PR (voir `CONTRIBUTING.md`).
 - **Le numéro de version est donné à la fusion**, pas au début du travail.
-- `codeVersion` (dans `codeVersion.json`) égale toujours le dernier `noVersion` de `dbVersion.json`. Chaque version
-  ajoute son entrée `noVersion`, avec `"sql": ""` si rien ne change en BD. `ReadmeMajAuto.md` décrit le mécanisme.
+- Seul `codeVersion.json` porte un numéro, monté de 1 à la fusion. La BD n'a plus de numéro : une migration est un fichier
+  daté, qui n'a pas besoin du numéro de version. `ReadmeMajAuto.md` décrit le mécanisme.
 - Ordre de déploiement : le serveur pilote d'abord (installation cPanel, sans comité actif) : on y vérifie l'installation et
   les pages. Puis le serveur principal (installation Docker) : on y observe le premier changement de garde.
 - On ne supprime jamais une branche terminée.

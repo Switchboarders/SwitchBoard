@@ -2,7 +2,7 @@ Mise à Jour Automatique
 
 Initial : 2025-10-02
 
-modifié : 2025-12-03
+modifié : 2026-11-28 (migrations de la BD par nom)
 
 # <span id="anchor"></span>Introduction :
 
@@ -32,18 +32,18 @@ Lorsqu'une réponse positive a été reçue de l'utilisateur, la classe `MiseAJo
 **La règle : une panne à n'importe quel point avant le point 7, même un arrêt brutal du processus, laisse l'ancien code qui tourne, et on peut relancer.** Tout ce qui peut échouer est donc fait et vérifié dans `download/` avant de toucher à l'installation.
 
 1. **Vérifier.** PHP 8.3 minimum, extensions, droits d'écriture sur la racine, `src/`, `download/`, `backups/` et `config/locks/`, espace disque (`disk_free_space()` ignore les quotas de cPanel : les échecs d'écriture sont attrapés plus loin). `src/`, `download/` et `backups/` doivent être sur le même disque. Les restes d'un essai précédent sont vidés de `download/`.
-2. **Télécharger, extraire dans `download/` et tout vérifier.** Le code neuf, `codeVersion.json`, `dbVersion.json` (`noVersion` en ordre croissant, chaque entrée `file` présente) et le zip de dépendances. Si ce zip a changé ou si `vendor/autoload.php` est absent, il est extrait ici aussi, pour qu'une archive corrompue arrête tout avant la migration. Les tailles des fichiers extraits sont comparées à celles de l'archive.
+2. **Télécharger, extraire dans `download/` et tout vérifier.** Le code neuf, `codeVersion.json`, les migrations de `updatejson/migrations/` (voir « Les migrations de la BD » : le dossier existe, chaque `.sql` est bien nommé, aucune migration déjà appliquée n'a été modifiée) et le zip de dépendances. Si ce zip a changé ou si `vendor/autoload.php` est absent, il est extrait ici aussi, pour qu'une archive corrompue arrête tout avant la migration. Les tailles des fichiers extraits sont comparées à celles de l'archive.
 3. **Sauvegarder la BD** dans `backups/<date>/BD.sql`, s'il y a du SQL à exécuter (voir « Sauvegardes »). Sauvegarde impossible : arrêt, rien n'a changé.
 4. **Prendre le verrou du cron de sonnerie**, jusqu'à la fin du point 7. Occupé : arrêt, rien n'a changé, on réessaie dans quelques minutes. Un cron qui tombe pendant la mise à jour saute son passage, sans signal d'échec.
-5. **Migrer une entrée à la fois**, avec le SQL de l'archive. Le compteur `db version` avance après chaque entrée réussie. À l'échec, le message dit quelle version est atteinte et laquelle a échoué.
+5. **Appliquer les migrations en attente, une à la fois**, avec le SQL de l'archive et dans l'ordre des noms. Chacune est inscrite dans la table `migrations_appliquees` dès qu'elle a réussi. À l'échec, le message nomme la migration qui a échoué : elle n'est pas inscrite, celles d'avant le restent.
 6. **Remplacer `vendor/`** si le point 2 l'a extrait, par renommage. L'ancien va dans `backups/<date>/vendor`, et revient si ça échoue.
 7. **Remplacer `src/`** par renommage. L'ancien va dans `backups/<date>/src`, et revient si le nouveau ne peut pas être mis en place.
 8. **Faire le ménage des sauvegardes**, seulement après une réussite : voir « Sauvegardes » plus bas. Un échec de ce ménage ne fait qu'un message.
 9. **Afficher un message simple et s'arrêter**, sans rien inclure du nouveau `src/` : l'ancien code est encore en mémoire. La console offre un lien de retour.
 
-Une panne après le point 5 laisse une BD en avance sur le code, ce qui est sans danger : une migration reste compatible avec l'ancien code (`CONVENTIONS.md`, section 7). Il suffit de relancer.
+Une panne après le point 5 laisse une BD en avance sur le code, ce qui est sans danger : une migration reste compatible avec l'ancien code (`CONVENTIONS.md`, section 7). Il suffit de relancer : seules les migrations pas encore inscrites sont rejouées.
 
-**Arrêt brutal :** certains serveurs web tuent une requête PHP quand le navigateur se ferme, malgré `ignore_user_abort()`. La relance reste possible, avec deux limites. Une instruction déjà reçue par le serveur de BD va au bout même si PHP est tué : le compteur reste alors en retard sur le schéma, et la relance s'arrête sur une erreur du genre « Table already exists » ; il faut vérifier le schéma, corriger la ligne `db version` de la table `parameters` et relancer. Et si l'arrêt tombe entre les deux renommages de `src/`, une fraction de seconde, `src/` manque : voir plus bas la commande de secours. Quand c'est possible, préférez donc la mise à jour par SSH.
+**Arrêt brutal :** certains serveurs web tuent une requête PHP quand le navigateur se ferme, malgré `ignore_user_abort()`. La relance reste possible, avec deux limites. Une instruction déjà reçue par le serveur de BD va au bout même si PHP est tué : la migration est alors faite, en tout ou en partie, sans être inscrite, et la relance s'arrête sur une erreur du genre « Table already exists » ; il faut vérifier le schéma, défaire ce que la migration a déjà fait (une migration ne fait que des ajouts : retirer la table ou la colonne ajoutée) et relancer. Et si l'arrêt tombe entre les deux renommages de `src/`, une fraction de seconde, `src/` manque : voir plus bas la commande de secours. Quand c'est possible, préférez donc la mise à jour par SSH.
 
 **Données :** les journaux (`logs/`) et le cache des agendas (`calendarcache/`) sont à la racine de l'installation, hors de `src/` : une mise à jour n'y touche pas. Le code crée ces dossiers et leur `.htaccess` à sa première écriture. Un journal impossible à ouvrir n'arrête jamais un cron : il n'est pas écrit, et la cause va dans le journal d'erreurs de PHP. Au-delà de 5 Mo, un journal passe en `…log.old.txt` à son ouverture, en écrasant l'ancien.
 
@@ -106,87 +106,55 @@ La variable d'environnement `SB_UPDATE_BRANCH` fait suivre une branche de dével
 - Le commit installé est noté dans `src/updatejson/commitInstalle.txt`, écrit par la mise à jour et jamais suivi par Git. Une mise à jour ordinaire le fait disparaître avec l'ancien `src/`.
 - La console affiche une ligne « Mode de développement » avec la branche, le commit installé et celui de la branche : si elle apparaît, la ligne `SetEnv` est encore là.
 - Si GitHub ne donne pas le commit (branche inconnue, GitHub injoignable), la mise à jour retombe sur le nom de la branche et la comparaison des numéros.
-- Une migration de la base ne s'applique encore que si son entrée de `dbVersion.json` a un numéro plus haut que celui de la BD.
+- Une migration de la branche s'applique comme les autres. Pour rejouer une migration qu'on corrige pendant l'essai : défaire ce qu'elle a fait, puis retirer sa ligne de la table `migrations_appliquees` ; sinon la mise à jour refuse le fichier modifié.
 - À la fin de l'essai, retirer la ligne `SetEnv`.
 
-# <span id="anchor-12"></span>En tant que Développeur:
+# <span id="anchor-12"></span>Les migrations de la BD:
 
-Ce que vous devez faire en tant que développeur :
+Chaque changement de structure de la BD est un fichier `.sql` de `src/updatejson/migrations/`, nommé
+`AAAAMMJJ-HHMM-description.sql` : la date et l'heure de son écriture, puis quelques mots en minuscules, sans accents,
+séparés par des tirets (p. ex. `20261130-0900-champ-delai.sql`). La table `migrations_appliquees` de la BD retient chaque
+migration appliquée : son nom, l'empreinte SHA-256 de son contenu, la version du code qui l'a appliquée et la date.
 
-Faire vos modifications et les tester !
+- La mise à jour applique, **dans l'ordre des noms**, chaque fichier absent de la table, même s'il est plus ancien qu'un
+  fichier déjà appliqué (la migration d'une branche fusionnée après une autre). Il n'y a plus de compteur partagé :
+  deux développeurs qui ajoutent chacun une migration ne se marchent pas dessus.
+- **Une migration appliquée ne se modifie jamais** : la mise à jour refuse, sans rien toucher, un fichier dont
+  l'empreinte a changé. Pour corriger une migration publiée, on en ajoute une nouvelle.
+- Un `.sql` mal nommé, ou un dossier `migrations/` absent de l'archive, arrête aussi la mise à jour avant tout
+  changement. Le dossier existe toujours dans le dépôt, gardé par son `README.md`.
+- Une BD qui a des migrations que le code ne connaît pas (après un retour arrière du code) donne un **avertissement**,
+  jamais un blocage.
+- Une migration reste compatible avec l'ancien code et ne fait que des ajouts (`CONVENTIONS.md`, section 7).
+- La console d'administration affiche la dernière migration de la BD, le nombre de migrations en attente, et les
+  écarts s'il y en a.
 
-Si des changements ont été nécessaires à la BD,
+**Installation neuve :** la BD part de la structure figée (`src/commun/structure-figee-*.sql`), puis reçoit la table
+`migrations_appliquees` et toutes les migrations de `migrations/`, inscrites avec la version du code installé.
 
-Extraire un script SQL de phpmyadmin via Exporter lorsqu’il s’agit d’une nouvelle table à créer (un script par table)
+# Le numéro de version:
 
-et/ou Créer à la main un script SQL qui fera les modifications aux tables existantes
+Seul `src/updatejson/codeVersion.json` porte un numéro : celui du code. Il se donne **à la fusion dans `main`**, pas
+dans la branche. La BD n'a plus de numéro : son état se lit dans la table `migrations_appliquees`. La bannière de la
+console compare le numéro du code installé à celui de GitHub (en mode `SB_UPDATE_BRANCH`, le commit : voir plus haut).
 
-Inscrire ce ou ces scripts dans le fichier dbVersion (une fois testés et fiables) avec pour chacun un noVersion consécutif aux derniers déjà présents (Voir : Le fichier dbVersion, section suivante)
+# Le passage aux migrations par nom (version « pont »):
 
-Inscrire le noVersion final dans le fichier \<dossier d’installation\>/src/updatejson/codeVersion.json et aussi dbVersion.
+Avant le pont, la BD avait un compteur (`db version`, dans la table `parameters`) et chaque version ajoutait une entrée
+numérotée à `src/updatejson/dbVersion.json`. Le pont fait passer un serveur de l'ancien système au nouveau :
 
-# <span id="anchor-13"></span>Le fichier dbVersion:
-
-Le fichier dbVersion.json contient tous les nos de version de BD avec pour chacun, un script SQL ou un nom de fichier contenant un script SQL permettant d’upgrader la BD à cette version.  
-Ce fichier doit être maintenu par un technicien à chaque nouvelle version de SB.  
-Il devra ajouter un nouveau noVersion et inscrire le script SQL (ou le nom de fichier) correspondant.  
-Au besoin, il pourra ajouter plusieurs lignes (avec un nouveau noVersion à chaque fois), lorsque les changements à la BD sont majeurs.  
-De plus, il doit être en ordre ascendant de noVersion sinon une erreur sera levée par l’application !
-
-Le dernier noVersion inscrit dans ce fichier constitue le no de version final de cette livraison et ce même noVersion doit être inscrit au fichier codeVersion.json.
-Si une livraison n'implique que des changements au code, alors il faudra inscrire quand-même le noVersion du code dans ce fichier en laissant le champ "SQL" vide (c-à-d: "").
-
-## <span id="anchor-14"></span>Description :
-
-{
-
-"versions":
-
-\[
-
-{"noVersion":"1", "sql":"ALTER TABLE userservice ADD COLUMN sendstats TINYINT(1) DEFAULT 1;"},
-
-{"noVersion":"2", "sql":"CREATE TABLE newtable (colonne1 TINYINT(1) NOT NULL DEFAULT 1);"},
-
-{"noVersion":"3", "sql":"ALTER TABLE newtable ADD COLUMN colonne2 TINYINT(1) NOT NULL DEFAULT 1;"},
-
-{"noVersion":"4", "file":"scriptSqlQuelconque.sql"},
-
-{"noVersion":"5", "php":"scriptPhpQuelconque.php"},
-
-\]
-
-}
-
-La description parle d’elle-même!  
-Remarque : l’exécution d’un script php tel que proposé en "noVersion":"5" n’est pas encore possible!
-
-# <span id="anchor-15"></span>Information sur les nos de version:
-
-Il est possible que pour une grosse version de SB à livrer, plusieurs modifications à la BD nécessitent d’utiliser plusieurs nos de version. Dans ce cas plusieurs lignes doivent être ajoutées au fichier dbVersion et la version finale de la livraison (et aussi du code php) sera 5 dans l’exemple précédent.
-
-Quelques exemples :
-
-  
-Exemple 1 :
-
-La version en PROD est 3, les noVersion 1 à 3 sont donc déjà au fichier : la version actuellement en développement ajoutera les noVersion 4 et 5. On sera rendus en version 5 !  
-Une livraison subséquente devra continuer la numérotation à partir de 6 éventuellement.
-
-Exemple 2 :
-
-La version en PROD est 5, notre livraison est toute petite et ne nécessite que peu de changement à la BD : alors une seule ligne pourrait être nécessaire à rajouter au fichier dbVersion en continuant avec la version 6.  
-On sera rendus en version 6 !
-
-Exemple 3 :
-
-La version en PROD est 5, notre livraison est toute petite et ne nécessite aucun changement à la BD : alors une seule ligne est nécessaire à rajouter au fichier dbVersion en continuant avec la version 6, en utilisant la clé « sql » et la valeur « » (vide). On sera rendus en version 6 !
-
-## <span id="anchor-16"></span>A venir :
-
-Éventuellement, il sera possible d’exécuter un script PHP qui effectuera des modifications complexes à la BD au lieu de simplement rouler un script SQL.
+- Sur un serveur existant, c'est **l'ancien moteur**, celui du code installé, qui fait la mise à jour : il ne connaît
+  que `dbVersion.json`. Le pont en est donc la **dernière entrée**, avec le fichier `migrationsappliquees1.sql`, qui crée
+  la table `migrations_appliquees`, vide. L'ancien moteur l'applique comme n'importe quelle entrée, puis installe le
+  nouveau code. Les migrations par nom livrées avec le pont attendent la mise à jour suivante.
+- Ensuite, le nouveau moteur ne lit plus jamais `dbVersion.json` ni la ligne `db version`.
+- **`dbVersion.json` ne reçoit plus aucune entrée après le pont.** Il reste en place, avec la ligne `db version`,
+  jusqu'au nettoyage qui suit (une version à part, une fois le pont installé sur tous les serveurs) : un serveur en
+  retard passe encore par le pont avec son ancien moteur, et un retour arrière du code seul vers d'avant le pont
+  fonctionne.
+- Un serveur doit être à la dernière version d'avant le pont avant de le recevoir.
 
 ## <span id="anchor-17"></span>Notes :
 
 1 : en PROD cette valeur devrait être « stable », mais SB utilisera la valeur inscrite dans la constante BRANCHE_POUR_MAJ du fichier \<dossier d’installation\>/src/commun/lesconstantes.php,  
-2 : le noVersion inscrit dans les fichiers ci-haut est complètement indépendant du nom de la branche sur github!
+2 : le numéro de version (`codeVersion.json`) est complètement indépendant du nom de la branche sur github!

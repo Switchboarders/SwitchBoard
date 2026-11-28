@@ -103,8 +103,9 @@ archive. Ordre à suivre, chaque étape faite avant la suivante :
    Ne jamais enchaîner le banc et un commit sans lire le code de sortie du banc.
 3. **Relire le diff**, pas seulement le résultat du banc. Si la modification change la lecture des agendas ou la sonnerie, comparer en plus l'ancien et le nouveau code
    sur de vrais agendas en cache d'un serveur.
-4. **Version** : `codeVersion` dans `src/updatejson/codeVersion.json` **et** une entrée `noVersion` égale dans `src/updatejson/dbVersion.json`
-   (`"sql": ""` si aucune migration), dans le même commit. Jamais l'un sans l'autre. Le numéro se donne à la fusion.
+4. **Version** : `codeVersion` dans `src/updatejson/codeVersion.json`, monté de 1, dans le commit de fusion : le numéro se donne à
+   la fusion. Un changement de la BD est un fichier daté de `src/updatejson/migrations/` (`CONVENTIONS.md`, section 7), écrit
+   dans la branche ; `dbVersion.json` ne reçoit plus d'entrée depuis la version « pont ».
 5. **Fusion dans `main`**, **sur demande d'un mainteneur seulement** (une contribution externe arrive par une PR, voir `CONTRIBUTING.md`). On ne supprime jamais une branche. Une issue se
    ferme à la main, avec l'accord d'un mainteneur et un commentaire qui dit ce qui est réglé et ce qui reste.
 6. **Installation** : serveur pilote d'abord, puis serveur principal, par la console d'administration (clic d'un admin) ou par SSH (`php src/miseajour.php`).
