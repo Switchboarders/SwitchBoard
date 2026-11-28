@@ -27,13 +27,10 @@ function console(): string {
 	return requetePortail(PORTAIL.'?page=adminpanel')['page'];
 }
 
-// Publie une version dont updatejson/migrations/ contient ces fichiers (nom => SQL), en plus de son README
+// Publie une version dont updatejson/migrations/ ne contient que ces fichiers (nom => SQL), en plus de son README
 function publierMigrations(array $fichiers, ?callable $modifier = null): void {
 	publierVersion(function (string $racine) use ($fichiers, $modifier) {
-		$dossier = "$racine/SwitchBoard/src/updatejson/migrations";
-		foreach ($fichiers as $nom => $sql) {
-			file_put_contents("$dossier/$nom", $sql);
-		}
+		remplacerMigrations($racine, $fichiers);
 		file_put_contents("$racine/SwitchBoard/src/marqueur-nouveau-code.txt", "nouveau\n");
 		if ($modifier !== null) {
 			$modifier($racine);

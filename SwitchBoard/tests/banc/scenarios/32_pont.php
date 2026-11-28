@@ -25,16 +25,15 @@ function installerAvantLePont(): void {
 	sonnerieSeulementPour([2]);
 }
 
-// La version du pont sur le faux GitHub : dbVersion.json finit par le pont, et updatejson/migrations/ a $migrations
+// La version du pont sur le faux GitHub : dbVersion.json du dépôt, qui finit par le pont, et updatejson/migrations/ n'a que $migrations
 function publierLePont(array $migrations = []): void {
-	publierVersion(function (string $racine) use ($migrations) {
-		remplacerMigration($racine, []); // retire l'entrée d'essai de publierVersion() : la dernière entrée est le pont
-		foreach ($migrations as $nom => $sql) {
-			file_put_contents("$racine/SwitchBoard/src/updatejson/migrations/$nom", $sql);
-		}
-	});
+	publierVersion(fn(string $racine) => remplacerMigrations($racine, $migrations));
 }
 
+// L'ancien compteur de version de la BD, que seul l'ancien moteur lit et écrit
+function versionBD(): string {
+	return (string)(connexionBD()->query("SELECT paramvalue FROM parameters WHERE paramname = 'db version'")->fetch_row()[0] ?? '');
+}
 function tableDesMigrations(): bool {
 	return connexionBD()->query("SHOW TABLES LIKE 'migrations_appliquees'")->num_rows === 1;
 }
@@ -66,7 +65,9 @@ function structureInstallationNeuve(array $migrations): array {
 }
 
 $versions = json_decode(file_get_contents(DOSSIER_UPDATEJSON.NOM_FICHIER_DB_VERSION), true)['versions'];
-verifie(end($versions) === ['noVersion' => versionCode(), 'file' => basename(FICHIER_TABLE_DES_MIGRATIONS)], "le pont est la dernière entrée de dbVersion.json, au numéro de codeVersion.json, et crée la table des migrations");
+// Après le pont, codeVersion.json avance seul : dbVersion.json ne reçoit plus rien (il disparaît à la tâche 2e)
+verifie(($versions[array_key_last($versions)]['file'] ?? '') === basename(FICHIER_TABLE_DES_MIGRATIONS) && (int)end($versions)['noVersion'] <= (int)versionCode(),
+	"le pont est la dernière entrée de dbVersion.json, à un numéro qui ne dépasse pas codeVersion.json, et crée la table des migrations");
 verifie(is_file(SRC_AVANT_LE_PONT), "le src/ d'avant le pont est déposé par lancer.sh");
 if (!is_file(SRC_AVANT_LE_PONT)) {
 	finDuScenario();

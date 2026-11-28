@@ -49,7 +49,7 @@ verifie "$(code_http -H "$COMME_LE_PROXY" "$PORTAIL/managementportal.php")" "200
 verifie "$(code_http "$PORTAIL/managementportal.php")" "302" "le portail redirige le HTTP vers le HTTPS"
 verifie "$(grep -c 'Nouvelle Authentification' <<<"$page")" "1" "sur une BD neuve, le portail demande de créer le compte admin"
 verifie "$(grep -ciE 'fatal error|uncaught' <<<"$page")" "0" "le portail n'affiche aucune erreur fatale"
-verifie "$(requete_sql "SELECT COUNT(*) > 0 FROM parameters WHERE paramname='db version'")" "1" "le portail a créé les tables"
+verifie "$(requete_sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'migrations_appliquees'")" "1" "le portail a créé les tables"
 verifie "$(code_http http://127.0.0.1/SwitchBoard/SwitchBoard/config/config.php)" "403" "config/ est bloqué depuis le web"
 verifie "$(code_http http://127.0.0.1/SwitchBoard/SwitchBoard/calendarcache/x.ical)" "403" "calendarcache/ est bloqué depuis le web"
 verifie "$(code_http http://127.0.0.1/SwitchBoard/SwitchBoard/logs/x.txt)" "403" "logs/ est bloqué depuis le web"

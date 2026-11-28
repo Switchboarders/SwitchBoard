@@ -3,7 +3,10 @@
 // le bouton de la console, la commande par SSH, et ce qu'on vérifie après chaque panne.
 
 const VERSION_NEUVE = '9999';
-const VERSION_INTERMEDIAIRE = '9998';
+// La migration de la nouvelle version, et une autre qui passe avant elle par l'ordre des noms
+const MIGRATION_NEUVE = '20991231-0900-banc-migration.sql';
+const MIGRATION_INTERMEDIAIRE = '20991230-0900-banc-intermediaire.sql';
+const SQL_MIGRATION_NEUVE = "CREATE TABLE bancmigration (id int);\n";
 const COPIE_SRC = '/tmp/src-origine';
 const COPIE_VENDOR = '/tmp/vendor-origine';
 const FICHIER_VERSION_CODE = 'src/updatejson/codeVersion.json';
@@ -31,16 +34,12 @@ function publierVersion(?callable $modifier = null, bool $avecArchive = true, st
 	exec('cp -a '.COPIE_SRC." $racine/SwitchBoard/src");
 	$updatejson = "$racine/SwitchBoard/src/updatejson";
 	file_put_contents("$updatejson/codeVersion.json", json_encode(['codeVersion' => VERSION_NEUVE]));
-	file_put_contents("$updatejson/bancmigration.sql", "CREATE TABLE bancmigration (id int);\n");
-	$versions = json_decode(file_get_contents("$updatejson/dbVersion.json"), true);
-	$versions['versions'][] = ['noVersion' => VERSION_NEUVE, 'file' => 'bancmigration.sql'];
-	file_put_contents("$updatejson/dbVersion.json", json_encode($versions));
+	file_put_contents("$updatejson/".NOM_DOSSIER_MIGRATIONS.'/'.MIGRATION_NEUVE, SQL_MIGRATION_NEUVE);
 
-	// Les fichiers de version sont publiés avant la panne : la console doit toujours voir la nouvelle version
+	// Le numéro de version est publié avant la panne : la console doit toujours voir la nouvelle version
 	$publie = ETAT_BANC.'/github/depot/SwitchBoard/src/updatejson';
 	mkdir($publie, 0755, true);
 	copy("$updatejson/codeVersion.json", "$publie/codeVersion.json");
-	copy("$updatejson/dbVersion.json", "$publie/dbVersion.json");
 
 	if ($modifier !== null) {
 		$modifier($racine);
@@ -57,17 +56,18 @@ function publierBranche(string $sha): void {
 	exec('chown www-data:www-data '.ETAT_BANC.'/github/branche.json');
 }
 
-// Remplace la migration de la nouvelle version par ces entrées
-function remplacerMigration(string $racine, array $entrees): void {
-	$fichier = "$racine/SwitchBoard/src/updatejson/dbVersion.json";
-	$versions = json_decode(file_get_contents($fichier), true);
-	array_pop($versions['versions']);
-	file_put_contents($fichier, json_encode(['versions' => array_merge($versions['versions'], $entrees)]));
+// Remplace les migrations de la nouvelle version par ces fichiers (nom => SQL)
+function remplacerMigrations(string $racine, array $fichiers): void {
+	$dossier = "$racine/SwitchBoard/src/updatejson/".NOM_DOSSIER_MIGRATIONS;
+	array_map('unlink', glob("$dossier/*.sql"));
+	foreach ($fichiers as $nom => $sql) {
+		file_put_contents("$dossier/$nom", $sql);
+	}
 }
 
-// Une première entrée qui dort, le temps pour le scénario d'agir pendant la mise à jour, puis la vraie migration
+// Une première migration qui dort, le temps pour le scénario d'agir pendant la mise à jour, puis la vraie migration
 function migrationQuiDort(string $racine, int $secondes): void {
-	remplacerMigration($racine, [['noVersion' => VERSION_INTERMEDIAIRE, 'sql' => "SELECT SLEEP($secondes)"], ['noVersion' => VERSION_NEUVE, 'file' => 'bancmigration.sql']]);
+	remplacerMigrations($racine, [MIGRATION_INTERMEDIAIRE => "SELECT SLEEP($secondes);\n", MIGRATION_NEUVE => SQL_MIGRATION_NEUVE]);
 }
 
 // Ajoute un fichier au zip de dépendances : il a changé, et vendor/ doit être remplacé
@@ -168,8 +168,13 @@ function libererVerrou($processus): void {
 function versionCode(): string {
 	return (string)(json_decode((string)@file_get_contents(APPLI.'/'.FICHIER_VERSION_CODE))->codeVersion ?? '?');
 }
-function versionBD(): string {
-	return connexionBD()->query("SELECT paramvalue FROM parameters WHERE paramname = 'db version'")->fetch_row()[0];
+// La migration est inscrite dans la table des migrations appliquées
+function migrationInscrite(string $nom = MIGRATION_NEUVE): bool {
+	$bd = connexionBD(); // gardée : sans elle, la connexion se ferme avant l'exécution de la requête
+	$requete = $bd->prepare('SELECT COUNT(*) FROM migrations_appliquees WHERE nom = ?');
+	$requete->bind_param('s', $nom);
+	$requete->execute();
+	return $requete->get_result()->fetch_row()[0] == 1;
 }
 function tableMigree(): bool {
 	return connexionBD()->query("SHOW TABLES LIKE 'bancmigration'")->num_rows === 1;
@@ -183,14 +188,15 @@ function sonnerieFonctionne(): bool {
 	return groupesVoipms('banc-autonome') === ['Groupe autonome' => ['5145550111']];
 }
 function coherent(): bool {
-	return versionCode() === versionBD() && (versionCode() === VERSION_NEUVE) === tableMigree();
+	$neuf = versionCode() === VERSION_NEUVE;
+	return migrationInscrite() === $neuf && tableMigree() === $neuf;
 }
 
 function verifierRienNAChange(string $panne): void {
 	global $versionDepart;
 	verifie(versionCode() === $versionDepart, "$panne : l'ancien code reste en place (code ".versionCode().")");
 	verifie(is_file(APPLI.'/src/managementportal.php'), "$panne : src/ est intact");
-	verifie(versionBD() === $versionDepart, "$panne : le compteur de BD ne bouge pas (obtenu : ".versionBD().")");
+	verifie(!migrationInscrite(), "$panne : la migration n'est pas inscrite");
 	verifie(coherent(), "$panne : le code et la BD restent cohérents");
 	verifie(is_file(APPLI.'/vendor/autoload.php'), "$panne : vendor/ est intact");
 	verifie(sonnerieFonctionne(), "$panne : le groupe de sonnerie fonctionne après");
@@ -198,7 +204,7 @@ function verifierRienNAChange(string $panne): void {
 
 function verifierInstallee(string $panne): void {
 	verifie(versionCode() === VERSION_NEUVE, "$panne : le nouveau code est en place (code ".versionCode().")");
-	verifie(versionBD() === VERSION_NEUVE && tableMigree(), "$panne : la migration est faite et le compteur a avancé (BD ".versionBD().")");
+	verifie(migrationInscrite() && tableMigree(), "$panne : la migration est faite et inscrite");
 	verifie(sonnerieFonctionne(), "$panne : le groupe de sonnerie fonctionne après");
 }
 

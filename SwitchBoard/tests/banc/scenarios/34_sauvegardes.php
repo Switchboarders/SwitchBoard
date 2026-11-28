@@ -47,7 +47,7 @@ function installerVersionNeuve(?callable $modifier = null): string {
 }
 // Le retour arrière n'a rien fait : le code et la BD restent ceux de la nouvelle version, sans nouveau dossier
 function verifierRienNEstRevenu(string $cas, array $sauvegardesAvant): void {
-	verifie(versionCode() === VERSION_NEUVE && versionBD() === VERSION_NEUVE && tableMigree(), "$cas : le code et la BD ne bougent pas");
+	verifie(versionCode() === VERSION_NEUVE && migrationInscrite() && tableMigree(), "$cas : le code et la BD ne bougent pas");
 	verifie(sauvegardes() === $sauvegardesAvant, "$cas : aucun nouveau dossier de sauvegarde");
 	verifie(!file_exists(APPLI.'/BD.sql'), "$cas : aucun BD.sql à la racine");
 	verifie(sonnerieFonctionne(), "$cas : le groupe de sonnerie fonctionne");
@@ -116,7 +116,7 @@ verifie(glob(BACKUPS.'/*/BD.sql') !== [] && is_file(BACKUPS.'/.htaccess'), "5 sa
 // Après un échec, rien n'est effacé : une série d'échecs ne doit pas coûter les bonnes sauvegardes
 $preparerSauvegardes();
 $avant = sauvegardes();
-publierVersion(fn(string $racine) => file_put_contents("$racine/SwitchBoard/src/updatejson/bancmigration.sql", "CECI N'EST PAS DU SQL;\n"));
+publierVersion(fn(string $racine) => remplacerMigrations($racine, [MIGRATION_NEUVE => "CECI N'EST PAS DU SQL;\n"]));
 cliquerMettreAJour();
 verifie(versionCode() === $versionDepart, "échec de la mise à jour : l'ancien code reste");
 verifie(array_diff($avant, sauvegardes()) === [], "échec de la mise à jour : aucune sauvegarde n'est effacée");
@@ -130,7 +130,7 @@ reinstaller();
 creerSauvegardes($anciennes);
 publierVersion(function (string $racine) use ($versionDepart) {
 	file_put_contents("$racine/SwitchBoard/src/updatejson/codeVersion.json", json_encode(['codeVersion' => $versionDepart]));
-	remplacerMigration($racine, []);
+	remplacerMigrations($racine, []);
 });
 $relance = miseAJourParSsh();
 verifie(str_contains($relance['sortie'], 'déjà à jour') && count(sauvegardesAvecSrc()) === 7, "déjà à jour : aucun ménage (".$relance['sortie'].")");
@@ -197,7 +197,7 @@ $retour = retourArriere();
 verifie($retour['code'] === 0 && str_contains($retour['sortie'], "La BD n'a pas été touchée"), "retour arrière : il réussit (".$retour['sortie'].")");
 verifierCodeRevenu("retour arrière");
 verifie(!str_contains($retour['sortie'], 'vendor/ est refait') && glob(BACKUPS.'/*/vendor') === [], "retour arrière : même zip de dépendances, vendor/ n'est pas touché");
-verifie(versionBD() === VERSION_NEUVE && tableMigree(), "retour arrière : la BD n'est pas touchée");
+verifie(migrationInscrite() && tableMigree(), "retour arrière : la BD n'est pas touchée");
 $remplacee = array_values(array_diff(sauvegardesAvecSrc(), [$sauvegarde]));
 verifie(count($remplacee) === 1 && is_file(BACKUPS."/{$remplacee[0]}/src/managementportal.php"), "retour arrière : le code remplacé est gardé dans un nouveau dossier");
 verifie(str_contains((string)file_get_contents(BACKUPS."/{$remplacee[0]}/".FICHIER_VERSION_CODE), VERSION_NEUVE), "retour arrière : ce dossier contient bien la version remplacée");
@@ -210,7 +210,7 @@ verifie($reponse['code'] === 200 && !preg_match('/Fatal error|Uncaught /', $repo
 // La sauvegarde est restée entière : on peut encore y ajouter la BD
 $retour = retourArriere("$sauvegarde --avec-bd");
 verifie($retour['code'] === 0, "code puis BD : le second retour arrière réussit (".$retour['sortie'].")");
-verifie(versionBD() === $versionDepart && !tableMigree(), "code puis BD : la BD revient aussi");
+verifie(!migrationInscrite() && !tableMigree(), "code puis BD : la BD revient aussi");
 verifie(sonnerieFonctionne(), "code puis BD : le groupe de sonnerie fonctionne");
 
 // La mise à jour repart après un retour arrière
@@ -243,7 +243,7 @@ verifie($retour['code'] === 0 && str_contains($retour['sortie'], 'vendor/ est re
 verifierCodeRevenu("autre zip, sans vendor/");
 verifie(!is_file(APPLI.'/vendor/marqueur-banc') && is_file(APPLI.'/vendor/autoload.php'), "autre zip, sans vendor/ : vendor/ est celui du zip de la sauvegarde");
 verifie(glob(BACKUPS.'/*/vendor/marqueur-banc') !== [], "autre zip, sans vendor/ : le vendor/ remplacé est gardé");
-verifie(versionBD() === $versionDepart && !tableMigree(), "autre zip, sans vendor/ : avec --avec-bd, la BD revient aussi");
+verifie(!migrationInscrite() && !tableMigree(), "autre zip, sans vendor/ : avec --avec-bd, la BD revient aussi");
 
 // Le zip de la sauvegarde est illisible : erreur avant d'avoir touché à quoi que ce soit
 $sauvegarde = installerVersionNeuve(fn(string $racine) => changerDependances($racine));
@@ -284,7 +284,7 @@ $retour = retourArriere("$sauvegarde --avec-bd");
 verifie($retour['code'] === 0, "--avec-bd : il réussit (".$retour['sortie'].")");
 verifie(str_contains($retour['sortie'], 'ATTENTION') && str_contains($retour['sortie'], 'est perdu'), "--avec-bd : il rappelle que ce qui s'est passé depuis est perdu");
 verifierCodeRevenu("--avec-bd");
-verifie(versionBD() === $versionDepart && !tableMigree(), "--avec-bd : le compteur recule et la table créée depuis est retirée");
+verifie(!migrationInscrite() && !tableMigree(), "--avec-bd : la migration n'est plus inscrite et la table créée depuis est retirée");
 $valeur = connexionBD()->query("SELECT paramvalue FROM parameters WHERE paramname = 'banc'")->fetch_row()[0];
 verifie($valeur === 'été à Québec', "--avec-bd : les données reviennent, accents compris (obtenu : $valeur)");
 $gardee = glob(BACKUPS.'/*/BD.sql');
@@ -314,7 +314,7 @@ foreach (['commun/databasemanager.php' => 'commun/ (v130 à v133)', 'ringgroupup
 reinstaller();
 
 // Sans BD.sql : erreur avant d'avoir touché à quoi que ce soit
-$sansSql = fn(string $racine) => remplacerMigration($racine, [['noVersion' => VERSION_NEUVE, 'sql' => '']]);
+$sansSql = fn(string $racine) => remplacerMigrations($racine, [MIGRATION_NEUVE => '']);
 reinstaller();
 publierVersion($sansSql);
 cliquerMettreAJour();
@@ -358,7 +358,7 @@ verifierRienNEstRevenu("dump sans date", $avant);
 $retour = retourArriere("$sauvegarde --avec-bd --bd-ancienne");
 verifie($retour['code'] === 0, "--bd-ancienne : le dump passe quand même (".$retour['sortie'].")");
 verifierCodeRevenu("--bd-ancienne");
-verifie(versionBD() === $versionDepart && !tableMigree(), "--bd-ancienne : la BD revient");
+verifie(!migrationInscrite() && !tableMigree(), "--bd-ancienne : la BD revient");
 
 // Un jour d'écart est permis, à cause des fuseaux horaires, mais pas deux, même s'ils enjambent le passage à l'heure
 // d'été (le 8 mars 2026) : il n'y a alors que 47 heures du 7 au 9 mars
@@ -372,7 +372,7 @@ verifierRienNEstRevenu("dump de deux jours d'écart", $avant);
 $changerDate('2026-03-09', "-- Date: Sun, 08 Mar 2026 12:00:00 -0400\n");
 $retour = retourArriere('2026-03-09 --avec-bd');
 verifie($retour['code'] === 0, "dump d'un jour d'écart : il passe (".$retour['sortie'].")");
-verifie(versionBD() === $versionDepart, "dump d'un jour d'écart : la BD revient");
+verifie(!migrationInscrite(), "dump d'un jour d'écart : la BD revient");
 
 // Un dossier sans date dans son nom : rien à comparer, donc pas sans --bd-ancienne
 $sauvegarde = installerVersionNeuve();
@@ -388,7 +388,7 @@ file_put_contents(BACKUPS."/$sauvegarde/BD.sql", "-- Date: ".date('r')."\nCECI N
 $retour = retourArriere("$sauvegarde --avec-bd");
 verifie($retour['code'] !== 0 && str_contains($retour['sortie'], "Le code est en place, mais la BD n'a pas été restaurée"), "BD en échec : le message dit où on en est (".$retour['sortie'].")");
 verifierCodeRevenu("BD en échec");
-verifie(versionBD() === VERSION_NEUVE, "BD en échec : la BD reste en place");
+verifie(migrationInscrite(), "BD en échec : la BD reste en place");
 
 // --- Depuis un dossier de sauvegarde, quand src/ est absent ou cassé ---
 $sauvegarde = installerVersionNeuve();
@@ -405,7 +405,7 @@ unlink(APPLI.'/src/commun/lesconstantes.php');
 $retour = retourArriere("$sauvegarde --avec-bd", BACKUPS."/$sauvegarde/src/utils/jobRestore.php");
 verifie($retour['code'] === 0, "src/ cassé, avec la BD : le retour arrière réussit (".$retour['sortie'].")");
 verifierCodeRevenu("src/ cassé, avec la BD");
-verifie(versionBD() === $versionDepart && !tableMigree(), "src/ cassé, avec la BD : la BD revient aussi");
+verifie(!migrationInscrite() && !tableMigree(), "src/ cassé, avec la BD : la BD revient aussi");
 
 // --- Refus ---
 $sauvegarde = installerVersionNeuve();

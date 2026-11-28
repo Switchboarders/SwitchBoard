@@ -78,11 +78,11 @@ miseAJourParSsh();
 $traces = (string)@file_get_contents($trace);
 verifie(str_contains($traces, '/src/managementportal.php') && str_contains($traces, '/src/miseajour.php'), "le piège se déclenche dès que le portail ou miseajour.php tourne sur le nouveau code");
 
-// --- Une version sans SQL : le compteur avance, sans sauvegarde de la BD ---
+// --- Des migrations vides : elles sont inscrites, sans sauvegarde de la BD ---
 reinstaller();
-publierVersion(fn(string $racine) => remplacerMigration($racine, [['noVersion' => VERSION_INTERMEDIAIRE, 'sql' => ''], ['noVersion' => (int)VERSION_NEUVE, 'sql' => '']]));
+publierVersion(fn(string $racine) => remplacerMigrations($racine, [MIGRATION_INTERMEDIAIRE => '', MIGRATION_NEUVE => '']));
 cliquerMettreAJour();
-verifie(versionCode() === VERSION_NEUVE && versionBD() === VERSION_NEUVE, "version sans SQL : le code et le compteur avancent");
+verifie(versionCode() === VERSION_NEUVE && migrationInscrite(MIGRATION_INTERMEDIAIRE) && migrationInscrite(), "version sans SQL : le code avance et les migrations vides sont inscrites");
 verifie(glob(APPLI.'/backups/*/src') !== [] && glob(APPLI.'/backups/*/BD.sql') === [], "version sans SQL : aucune sauvegarde de la BD");
 verifie(sonnerieFonctionne(), "version sans SQL : le groupe de sonnerie fonctionne après");
 
@@ -111,6 +111,7 @@ verifierInstallee("archive de la bonne version");
 
 // --- Pannes avant tout changement : à chaque fois, l'ancien code et la BD ne bougent pas, et on relance ---
 $modifierJson = fn(string $fichier, string $contenu) => fn(string $racine) => file_put_contents("$racine/SwitchBoard/src/updatejson/$fichier", $contenu);
+$modifierMigration = fn(string $contenu) => fn(string $racine) => remplacerMigrations($racine, [MIGRATION_NEUVE => $contenu]);
 $pannes = [
 	'archive absente' => fn() => publierVersion(null, false),
 	'archive corrompue' => function () {
@@ -124,15 +125,13 @@ $pannes = [
 	},
 	'archive sans src/' => fn() => publierVersion(fn($racine) => exec("mv $racine/SwitchBoard/src $racine/SwitchBoard/autre")),
 	'archive sans lesconstantes.php' => fn() => publierVersion(fn($racine) => unlink("$racine/SwitchBoard/src/commun/lesconstantes.php")),
-	'dbVersion.json illisible' => fn() => publierVersion($modifierJson('dbVersion.json', 'pas du json')),
+	'dossier des migrations absent' => fn() => publierVersion(fn($racine) => exec("rm -rf $racine/SwitchBoard/src/updatejson/".NOM_DOSSIER_MIGRATIONS)),
 	'codeVersion.json illisible' => fn() => publierVersion($modifierJson('codeVersion.json', 'pas du json')),
-	'dbVersion.json pas en ordre' => fn() => publierVersion(fn($racine) => remplacerMigration($racine, [
-		['noVersion' => VERSION_NEUVE, 'sql' => ''], ['noVersion' => VERSION_INTERMEDIAIRE, 'sql' => '']])),
-	'fichier de migration absent' => fn() => publierVersion(fn($racine) => unlink("$racine/SwitchBoard/src/updatejson/bancmigration.sql")),
+	'migration mal nommée' => fn() => publierVersion(fn($racine) => remplacerMigrations($racine, [MIGRATION_NEUVE => SQL_MIGRATION_NEUVE, 'banc-sans-date.sql' => ''])),
 	'dépendances corrompues' => fn() => publierVersion(fn($racine) => array_map(fn($zip) => file_put_contents($zip, 'pas une archive'), glob("$racine/SwitchBoard/src/precompiled*.zip"))),
 	'zip de dépendances absent' => fn() => publierVersion(fn($racine) => array_map('unlink', glob("$racine/SwitchBoard/src/precompiled*.zip"))),
-	'migration SQL invalide' => fn() => publierVersion($modifierJson('bancmigration.sql', "CECI N'EST PAS DU SQL;\n")),
-	'erreur sur la 2e instruction' => fn() => publierVersion($modifierJson('bancmigration.sql', "SELECT 1; CECI N'EST PAS DU SQL;\n")),
+	'migration SQL invalide' => fn() => publierVersion($modifierMigration("CECI N'EST PAS DU SQL;\n")),
+	'erreur sur la 2e instruction' => fn() => publierVersion($modifierMigration("SELECT 1; CECI N'EST PAS DU SQL;\n")),
 ];
 foreach ($pannes as $panne => $preparer) {
 	reinstaller();
@@ -143,19 +142,19 @@ foreach ($pannes as $panne => $preparer) {
 	verifierRelance($panne);
 }
 
-// --- Deux migrations, la première bonne et la seconde invalide : le compteur s'arrête entre les deux ---
+// --- Deux migrations, la première bonne et la seconde invalide : seule la première est inscrite ---
 reinstaller();
-$deuxMigrations = fn(string $seconde) => fn(string $racine) => remplacerMigration($racine, [
-	['noVersion' => VERSION_INTERMEDIAIRE, 'sql' => 'CREATE TABLE bancmigration (id int);'], ['noVersion' => VERSION_NEUVE, 'sql' => $seconde]]);
+$deuxMigrations = fn(string $seconde) => fn(string $racine) => remplacerMigrations($racine, [
+	MIGRATION_INTERMEDIAIRE => 'CREATE TABLE bancmigration (id int);', MIGRATION_NEUVE => $seconde]);
 publierVersion($deuxMigrations("CECI N'EST PAS DU SQL;"));
 $page = cliquerMettreAJour();
-verifie(versionBD() === VERSION_INTERMEDIAIRE && tableMigree(), "deux migrations : le compteur reste sur la première (BD ".versionBD().")");
+verifie(migrationInscrite(MIGRATION_INTERMEDIAIRE) && !migrationInscrite() && tableMigree(), "deux migrations : seule la première est faite et inscrite");
 verifie(versionCode() === $versionDepart, "deux migrations : l'ancien code reste en place");
-verifie(preg_match('/'.VERSION_NEUVE.'.*'.VERSION_INTERMEDIAIRE.'/s', $page) === 1, "deux migrations : le message dit laquelle a échoué et où en est la BD");
+verifie(str_contains($page, 'La migration '.MIGRATION_NEUVE.' a échoué'), "deux migrations : le message dit laquelle a échoué");
 verifie(sonnerieFonctionne(), "deux migrations : le groupe de sonnerie fonctionne après");
 publierVersion($deuxMigrations('CREATE TABLE bancmigration2 (id int);'));
 cliquerMettreAJour();
-verifie(versionBD() === VERSION_NEUVE && versionCode() === VERSION_NEUVE, "deux migrations : la relance finit le travail");
+verifie(migrationInscrite() && versionCode() === VERSION_NEUVE, "deux migrations : la relance finit le travail");
 verifie(connexionBD()->query("SHOW TABLES LIKE 'bancmigration2'")->num_rows === 1, "deux migrations : la relance ne joue que la seconde");
 verifie(sonnerieFonctionne(), "deux migrations : le groupe de sonnerie fonctionne après la relance");
 
@@ -262,19 +261,19 @@ $relance = miseAJourParSsh();
 verifie($relance['code'] === 0, "arrêt brutal : la relance réussit (".$relance['sortie'].")");
 verifierInstallee("arrêt brutal, relance");
 
-// La limite : une instruction déjà reçue par le serveur va au bout sans PHP, et le compteur reste en retard sur le
-// schéma. La relance s'arrête, et son message dit quoi corriger.
+// La limite : une instruction déjà reçue par le serveur va au bout sans PHP, et la migration est faite sans être
+// inscrite. La relance s'arrête, et son message dit quoi corriger.
 reinstaller();
-publierVersion(fn(string $racine) => remplacerMigration($racine, [['noVersion' => VERSION_NEUVE, 'sql' => 'SELECT SLEEP(1); CREATE TABLE bancmigration (id int);']]));
+publierVersion(fn(string $racine) => remplacerMigrations($racine, [MIGRATION_NEUVE => 'SELECT SLEEP(1); '.SQL_MIGRATION_NEUVE]));
 tuerMiseAJour(demarrerMiseAJourQuiDort());
 sleep(2);
-verifie(tableMigree() && versionBD() === $versionDepart, "arrêt brutal sur du DDL : le serveur finit l'instruction, le compteur reste en retard");
+verifie(tableMigree() && !migrationInscrite(), "arrêt brutal sur du DDL : le serveur finit l'instruction, la migration n'est pas inscrite");
 $relance = miseAJourParSsh();
-verifie($relance['code'] !== 0 && str_contains($relance['sortie'], "ligne 'db version'"), "arrêt brutal sur du DDL : la relance s'arrête et dit quoi corriger");
+verifie($relance['code'] !== 0 && str_contains($relance['sortie'], "défaites ce qu'elle a déjà fait"), "arrêt brutal sur du DDL : la relance s'arrête et dit quoi corriger (".$relance['sortie'].")");
 verifie(versionCode() === $versionDepart && sonnerieFonctionne(), "arrêt brutal sur du DDL : l'ancien code tourne encore");
-connexionBD()->query("UPDATE parameters SET paramvalue = '".VERSION_NEUVE."' WHERE paramname = 'db version'");
+connexionBD()->query('DROP TABLE bancmigration');
 $relance = miseAJourParSsh();
-verifie($relance['code'] === 0, "arrêt brutal sur du DDL : après correction du compteur, la relance réussit");
+verifie($relance['code'] === 0, "arrêt brutal sur du DDL : la migration défaite, la relance réussit");
 verifierInstallee("arrêt brutal sur du DDL, relance");
 
 // --- Le remplacement de vendor/ échoue : l'ancien revient, et la relance finit le travail ---
@@ -312,7 +311,7 @@ verifie($codeMiseAJour !== 0, "second renommage en échec : la mise à jour le d
 verifie(is_file(APPLI.'/src/managementportal.php') && versionCode() === $versionDepart, "second renommage en échec : l'ancien src/ revient");
 verifie(glob(APPLI.'/backups/*/src') === [], "second renommage en échec : il n'est plus dans backups/");
 verifie(!is_file(APPLI.'/vendor/marqueur-banc') && is_file(APPLI.'/vendor/autoload.php'), "second renommage en échec : l'ancien vendor/ revient");
-verifie(versionBD() === VERSION_NEUVE, "second renommage en échec : la BD garde sa migration (compatible avec l'ancien code)");
+verifie(migrationInscrite(), "second renommage en échec : la BD garde sa migration (compatible avec l'ancien code)");
 verifie(sonnerieFonctionne(), "second renommage en échec : le groupe de sonnerie fonctionne après");
 exec("chown -R www-data:www-data ".APPLI."/download && chmod 755 $srcNeuf");
 cliquerMettreAJour();
@@ -427,17 +426,6 @@ $reponse = requetePortail(PORTAIL.'?page=adminpanel', ['csrf_token' => $jeton[1]
 verifie(str_contains($reponse['page'], 'Update refused'), "droits : le refus de l'admin s'affiche comme avant");
 verifierRienNAChange("droits");
 
-// --- La mémoire des alertes : créée par la migration, sur un serveur qui vient de l'ancienne version ---
-reinstaller();
-connexionBD()->query('DROP TABLE alertecomite');
-connexionBD()->query("UPDATE parameters SET paramvalue = '112' WHERE paramname = 'db version'");
-$sansTable = fn() => connexionBD()->query("SHOW TABLES LIKE 'alertecomite'")->num_rows === 0;
-verifie($sansTable() && sonnerieFonctionne(), "version 113, avant la migration : sans la table, le groupe de sonnerie fonctionne");
-publierVersion();
-cliquerMettreAJour();
-verifie(!$sansTable(), "version 113 : la migration crée la table des alertes");
-verifierInstallee("version 113");
-
 // --- Installation neuve : ce que voit un nouveau serveur ---
 exec('rm -rf '.APPLI.'/src '.APPLI.'/vendor');
 exec('cp -a '.COPIE_SRC.' '.APPLI.'/src');
@@ -448,13 +436,9 @@ ob_start();
 $bd = new DatabaseManager();
 ob_end_clean();
 verifie(connexionBD()->query("SHOW TABLES LIKE 'alertecomite'")->num_rows === 1, "installation neuve : la table des alertes existe");
-$versionsActuelles = json_decode(file_get_contents(DOSSIER_UPDATEJSON.NOM_FICHIER_DB_VERSION), true)['versions'];
-// Le constructeur seul amène la BD neuve à la dernière version : rien ne la rattrape ensuite (le code est déjà à jour)
-verifie(versionBD() === end($versionsActuelles)['noVersion'], "installation neuve : le compteur de BD est à la dernière version sans migration à part (".versionBD().")");
-verifie(connexionBD()->query("SHOW TABLES LIKE 'ringgroupstate'")->num_rows === 1, "installation neuve : la table de la liste conservée existe");
-// La BD neuve a exactement la structure figée (tâche 4.4) : mêmes tables, même définition de chacune
+// La BD neuve a exactement la structure figée (tâche 4.4), plus la table des migrations : mêmes tables, même définition
+// de chacune. Les migrations par nom d'une installation neuve sont vérifiées par 32_migrations_par_nom.php.
 $figee = DatabaseManager::structureFigee();
-verifie($figee['version'] === (int)versionBD() || $figee['version'] < (int)versionBD(), "installation neuve : la structure figée est à la version {$figee['version']}, le compteur à ".versionBD());
 preg_match_all('/CREATE TABLE `([a-z_]+)`.*?;\s*$/ms', $figee['sql'], $definitions, PREG_SET_ORDER);
 $normaliser = fn(string $sql) => preg_replace('/\s+/', ' ', trim(preg_replace('/ AUTO_INCREMENT=\d+/', '', $sql), "; \n"));
 $ecarts = [];
@@ -466,31 +450,10 @@ foreach ($definitions as [$texte, $table]) {
 }
 $tablesNeuves = array_column(connexionBD()->query('SHOW TABLES')->fetch_all(), 0);
 sort($tablesNeuves);
-$tablesFigees = array_column($definitions, 1);
-sort($tablesFigees);
-verifie(count($definitions) === 9 && $tablesNeuves === $tablesFigees, "installation neuve : les 9 tables de la structure figée, ni plus ni moins (".implode(',', $tablesNeuves).")");
+$tablesAttendues = array_merge(array_column($definitions, 1), ['migrations_appliquees']);
+sort($tablesAttendues);
+verifie(count($definitions) === 9 && $tablesNeuves === $tablesAttendues, "installation neuve : les 9 tables de la structure figée et la table des migrations, ni plus ni moins (".implode(',', $tablesNeuves).")");
 verifie($ecarts === [], "installation neuve : chaque table a la définition de la structure figée (écarts : ".implode(',', $ecarts).")");
-
-// --- Une migration avec du SQL, publiée après la structure figée : la BD neuve la reçoit (sinon le code installé attendrait
-// une colonne absente, et la mise à jour ne la rattraperait jamais : le code est déjà à jour) ---
-$fichierVersions = DOSSIER_UPDATEJSON.NOM_FICHIER_DB_VERSION;
-$fichierSql = DOSSIER_UPDATEJSON.'essai-installation-neuve.sql';
-$avant = file_get_contents($fichierVersions);
-$derniere = (int)end($versionsActuelles)['noVersion'];
-$versions = json_decode($avant, true);
-$versions['versions'][] = ['noVersion' => (string)($derniere + 1), 'sql' => 'ALTER TABLE parameters ADD COLUMN essai_sql INT NOT NULL DEFAULT 7;'];
-$versions['versions'][] = ['noVersion' => (string)($derniere + 2), 'file' => 'essai-installation-neuve.sql'];
-file_put_contents($fichierVersions, json_encode($versions));
-file_put_contents($fichierSql, "ALTER TABLE parameters ADD COLUMN essai_fichier INT NOT NULL DEFAULT 9;\nALTER TABLE parameters ADD COLUMN essai_deux INT NOT NULL DEFAULT 1;");
-$erreursInstallation = installerBD();
-$colonnes = array_column(connexionBD()->query('SHOW COLUMNS FROM parameters')->fetch_all(), 0);
-file_put_contents($fichierVersions, $avant);
-unlink($fichierSql);
-verifie($erreursInstallation === [], "installation neuve avec migrations SQL : aucune erreur (".implode(' | ', $erreursInstallation).")");
-verifie(versionBD() == $derniere + 2, "installation neuve avec migrations SQL : le compteur est à la dernière migration (".versionBD().")");
-verifie(in_array('essai_sql', $colonnes, true) && in_array('essai_fichier', $colonnes, true) && in_array('essai_deux', $colonnes, true), "installation neuve avec migrations SQL : les colonnes des migrations (SQL en ligne, fichier, deux instructions) existent");
-installerBD();
-verifie(versionBD() == $derniere && !in_array('essai_sql', array_column(connexionBD()->query('SHOW COLUMNS FROM parameters')->fetch_all(), 0), true), "installation neuve : le fichier d'essai retiré, la BD neuve est de nouveau celle du dépôt");
 
 oublierCopieInstallation();
 finDuScenario();

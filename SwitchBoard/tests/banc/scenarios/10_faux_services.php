@@ -10,10 +10,9 @@ $quartEnCours = fn(string $nom, string $telephone) => ['nom' => $nom, 'descripti
 // --- Installation neuve et comités inventés ---
 $erreursSql = repartirAZero();
 $bd = connexionBD();
-$versions = json_decode(file_get_contents(DOSSIER_UPDATEJSON.NOM_FICHIER_DB_VERSION), true)['versions'];
-$derniereVersion = end($versions)['noVersion'];
-verifie($bd->query("SELECT paramvalue FROM parameters WHERE paramname = 'db version'")->fetch_row()[0] === $derniereVersion, "la BD est à la version $derniereVersion");
-verifie($derniereVersion === json_decode(file_get_contents(FICHIER_LOCAL_CODE_VERSION))->codeVersion, "codeVersion égale le dernier noVersion");
+$migrationsDuDepot = array_column(Migrations::lireDossier(DOSSIER_UPDATEJSON.NOM_DOSSIER_MIGRATIONS), 'nom');
+$inscrites = array_column($bd->query('SELECT nom FROM migrations_appliquees ORDER BY nom')->fetch_all(), 0);
+verifie($inscrites === $migrationsDuDepot, "la BD a toutes les migrations du dépôt (".count($migrationsDuDepot).")");
 foreach (['userservice.mainaccount', 'userinfo.ringtime', 'ringgroupmember.pressone', 'userinfo.calendartype'] as $colonne) {
 	[$table, $nom] = explode('.', $colonne);
 	verifie($bd->query("SHOW COLUMNS FROM `$table` LIKE '$nom'")->num_rows === 1, "les migrations donnent la colonne $colonne");
