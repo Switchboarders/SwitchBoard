@@ -97,6 +97,18 @@ Sur cPanel, le `php` par défaut peut être trop ancien : appelez le bon, p. ex.
 
 Par SSH, `opcache_reset()` n'atteint pas le cache du serveur web : celui-ci revoit les fichiers seul après quelques secondes, sauf si `opcache.validate_timestamps` est à 0. Dans ce cas, il faut redémarrer PHP après la mise à jour.
 
+# Tester une branche (serveur de test seulement):
+
+La variable d'environnement `SB_UPDATE_BRANCH` fait suivre une branche de développement au lieu de la release ou de `main`. **Jamais en production.**
+
+- Pour le bouton de la console, sous Apache : une ligne `SetEnv SB_UPDATE_BRANCH nom-de-branche` dans le `.htaccess` de l'installation (il faut `AllowOverride` pour ce dossier). Par SSH : `sudo -u www-data env SB_UPDATE_BRANCH=nom-de-branche php src/miseajour.php` (`env`, parce que `sudo` efface l'environnement).
+- La mise à jour demande à GitHub le dernier commit de la branche et compare ce **commit**, pas le numéro de version : chaque push s'installe, sans monter `codeVersion.json`. L'archive téléchargée doit être celle de ce commit, comme pour une release.
+- Le commit installé est noté dans `src/updatejson/commitInstalle.txt`, écrit par la mise à jour et jamais suivi par Git. Une mise à jour ordinaire le fait disparaître avec l'ancien `src/`.
+- La console affiche une ligne « Mode de développement » avec la branche, le commit installé et celui de la branche : si elle apparaît, la ligne `SetEnv` est encore là.
+- Si GitHub ne donne pas le commit (branche inconnue, GitHub injoignable), la mise à jour retombe sur le nom de la branche et la comparaison des numéros.
+- Une migration de la base ne s'applique encore que si son entrée de `dbVersion.json` a un numéro plus haut que celui de la BD.
+- À la fin de l'essai, retirer la ligne `SetEnv`.
+
 # <span id="anchor-12"></span>En tant que Développeur:
 
 Ce que vous devez faire en tant que développeur :

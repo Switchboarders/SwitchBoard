@@ -15,3 +15,6 @@ parameters.sql
 DFMajAutomatique.md
 CLAUDE.md
 SWITCHBOARD_CALDAV_STATUS.md
+
+# Écrit par la mise à jour en mode de développement (SB_UPDATE_BRANCH), jamais suivi
+SwitchBoard/src/updatejson/commitInstalle.txt

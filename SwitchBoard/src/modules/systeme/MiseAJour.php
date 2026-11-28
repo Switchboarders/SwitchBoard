@@ -122,8 +122,9 @@ class MiseAJour {
 	/**
 	 * Télécharge, extrait et vérifie tout ce qui peut l'être avant de toucher à quoi que ce soit.
 	 *
-	 * @return array{src:string, version:string, migrations:list<array{noVersion:int, sql:string}>, vendor:?string}
-	 * 'vendor' est le dossier des nouvelles dépendances, ou null si elles n'ont pas changé.
+	 * @return array{src:string, version:string, migrations:list<array{noVersion:int, sql:string}>, vendor:?string, sha:?string}
+	 * 'vendor' est le dossier des nouvelles dépendances, ou null si elles n'ont pas changé. 'sha' est le commit de la
+	 * branche de développement (SB_UPDATE_BRANCH), ou null en production.
 	 */
 	private function preparerVersionNeuve(): array {
 		($this->signaler)(_("Téléchargement de la nouvelle version..."));
@@ -143,10 +144,25 @@ class MiseAJour {
 		if ($version === '') {
 			throw new RuntimeException(sprintf(_("%s est illisible dans l'archive téléchargée."), NOM_FICHIER_CODE_VERSION));
 		}
-		$neuf = ['src' => $src, 'version' => $version, 'migrations' => $this->lireMigrations($src), 'vendor' => $this->preparerDependances($src)];
+		$neuf = ['src' => $src, 'version' => $version, 'migrations' => $this->lireMigrations($src), 'vendor' => $this->preparerDependances($src),
+			'sha' => $this->depot->shaAComparer()];
+		$this->noterCommitInstalle($neuf);
 		$this->fixerModesDesDossiers($src);
 		($this->signaler)(sprintf(_("Archive vérifiée : version %s."), $version));
 		return $neuf;
+	}
+
+	// Mode de développement : le commit voyage avec le nouveau src/. Un retour arrière remet l'ancien src/ et son
+	// fichier avec lui, et une mise à jour ordinaire, dont l'archive n'en a pas, le fait disparaître.
+	private function noterCommitInstalle(array $neuf): void {
+		if ($neuf['sha'] === null) {
+			return;
+		}
+		$fichier = $neuf['src'].'/updatejson/'.NOM_FICHIER_COMMIT_INSTALLE;
+		if (@file_put_contents($fichier, $neuf['sha']."\n") === false) {
+			throw new RuntimeException(sprintf(_("Impossible d'écrire dans %s."), $fichier));
+		}
+		($this->signaler)(sprintf(_("Branche de développement %s, commit %s."), (string)$this->depot->brancheDeDeveloppement(), substr($neuf['sha'], 0, 7)));
 	}
 
 	// Quand une release est publiée, le dossier racine de l'archive doit être celui de son commit. GitHub le
@@ -244,8 +260,12 @@ class MiseAJour {
 		}
 	}
 
+	// En mode de développement, le même commit, et non le même numéro : chaque push doit pouvoir s'installer
 	private function estDejaAJour(array $neuf): bool {
-		return $neuf['version'] === $this->lireVersionCode(FICHIER_LOCAL_CODE_VERSION) && $neuf['migrations'] === [] && $neuf['vendor'] === null;
+		$memeCode = $neuf['sha'] !== null
+			? $neuf['sha'] === $this->depot->lireShaInstalle()
+			: $neuf['version'] === $this->lireVersionCode(FICHIER_LOCAL_CODE_VERSION);
+		return $memeCode && $neuf['migrations'] === [] && $neuf['vendor'] === null;
 	}
 
 	private function sauvegarderBD(array $migrations): void {

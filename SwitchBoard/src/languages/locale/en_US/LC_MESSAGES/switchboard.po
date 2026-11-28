@@ -795,6 +795,20 @@ msgstr "%s is unreadable in the downloaded archive."
 msgid "Archive vérifiée : version %s."
 msgstr "Archive verified: version %s."
 
+#: modules/systeme/MiseAJour.php
+#, php-format
+msgid "Branche de développement %s, commit %s."
+msgstr "Development branch %s, commit %s."
+
+#: portail/adminpanel.php
+#, php-format
+msgid ""
+"Mode de développement (SB_UPDATE_BRANCH) : branche %s | commit installé : %s "
+"| commit de la branche : %s"
+msgstr ""
+"Development mode (SB_UPDATE_BRANCH): branch %s | installed commit: %s | "
+"branch commit: %s"
+
 #: modules/systeme/MiseAJour.php:161
 #, php-format
 msgid ""

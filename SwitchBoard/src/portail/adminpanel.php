@@ -70,6 +70,20 @@ class AdminPanel{
 				(string)$this->databasemanager->getDbVersion()
 			))
 			."</div>\n";
+		// Le mode de développement se voit : une ligne SetEnv oubliée dans un .htaccess a déjà bloqué un serveur de test
+		$brancheDev = $myUpdateManager->brancheDeDeveloppement();
+		if ($brancheDev !== null) {
+			$shaInstalle = $myUpdateManager->lireShaInstalle();
+			$shaDistant = $myUpdateManager->shaAComparer();
+			echo "<div class='updatemessage'>"
+				.htmlspecialchars(sprintf(
+					_("Mode de développement (SB_UPDATE_BRANCH) : branche %s | commit installé : %s | commit de la branche : %s"),
+					$brancheDev,
+					$shaInstalle !== '' ? substr($shaInstalle, 0, 7) : '?',
+					$shaDistant !== null ? substr($shaDistant, 0, 7) : '?'
+				))
+				."</div>\n";
+		}
 		// Un jeton révoqué ou expiré n'empêche rien (la vérification se refait sans jeton), mais il faut le retirer ou le remplacer
 		if ($myUpdateManager->jetonRefuse()) {
 			echo "<div class='updatemessage'>".htmlspecialchars(_("GitHub refuse le jeton configuré (révoqué ou expiré) : la vérification s'est faite sans jeton. Retirez-le ou remplacez-le (GITHUB_TOKEN ou SB_GITHUB_TOKEN, ou \$githubtoken dans config/config.php)."))."</div>\n";

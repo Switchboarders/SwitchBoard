@@ -44,6 +44,18 @@ if (preg_match('#^/repos/[^/]+/[^/]+/git/ref(s)?/tags/#', $chemin) && is_readabl
 	return;
 }
 
+// Le dernier commit d'une branche (mode SB_UPDATE_BRANCH) : <état>/github/branche.json, ou une branche inconnue
+if (preg_match('#^/repos/[^/]+/[^/]+/git/ref(s)?/heads/#', $chemin)) {
+	if (!is_readable("$depot/branche.json")) {
+		http_response_code(404);
+		echo json_encode(['message' => 'Not Found']);
+		return;
+	}
+	$branche = json_decode(file_get_contents("$depot/branche.json"), true);
+	echo json_encode(['object' => ['type' => 'commit', 'sha' => $branche['sha_du_banc']]]);
+	return;
+}
+
 if (preg_match('#^/repos/[^/]+/[^/]+/zipball/#', $chemin) && is_readable("$depot/depot.zip")) {
 	header('Location: https://codeload.github.com/banc/depot/zip/reference', true, 302);
 	return;

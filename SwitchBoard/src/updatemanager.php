@@ -54,7 +54,9 @@ class UpdateManager {
 	 * publiée si elle existe (référence immuable, imposée par défaut), sinon la branche
 	 * de repli (BRANCHE_POUR_MAJ, comportement historique - seul cas où aucune release
 	 * n'a encore été publiée). SB_UPDATE_BRANCH permet de forcer une branche de
-	 * développement à la place ; à ne jamais utiliser en production.
+	 * développement à la place ; à ne jamais utiliser en production. Cette branche est
+	 * remplacée par le SHA de son dernier commit : la vérification et le téléchargement
+	 * portent sur le même commit, et l'archive est vérifiée comme celle d'une release.
 	 *
 	 * @return array{ref:string, sha:?string} 'sha' est null quand 'ref' est une branche
 	 * (aucune vérification d'intégrité possible dans ce cas).
@@ -63,9 +65,11 @@ class UpdateManager {
 		if ($this->refResolue !== null) {
 			return $this->refResolue;
 		}
-		$brancheDev = getenv('SB_UPDATE_BRANCH');
-		if (is_string($brancheDev) && $brancheDev !== '') {
-			$this->refResolue = ['ref' => $brancheDev, 'sha' => null];
+		$brancheDev = $this->brancheDeDeveloppement();
+		if ($brancheDev !== null) {
+			// GitHub ne donne pas le SHA : on retombe sur le nom de la branche et la comparaison des numéros
+			$sha = $this->repomanagerobject->getShaDeBranche($this->ownerRepo, $this->repoName, $brancheDev);
+			$this->refResolue = $sha === false ? ['ref' => $brancheDev, 'sha' => null] : ['ref' => $sha, 'sha' => $sha];
 			return $this->refResolue;
 		}
 		$release = $this->repomanagerobject->getLatestRelease($this->ownerRepo, $this->repoName);
@@ -75,6 +79,30 @@ class UpdateManager {
 		}
 		$this->refResolue = ['ref' => $this->branchUsed, 'sha' => null];
 		return $this->refResolue;
+	}
+
+	/**
+	 * La branche de développement que ce serveur suit (variable SB_UPDATE_BRANCH), ou null en production.
+	 */
+	public function brancheDeDeveloppement(): ?string {
+		$branche = getenv('SB_UPDATE_BRANCH');
+		return is_string($branche) && $branche !== '' ? $branche : null;
+	}
+
+	/**
+	 * Mode de développement seulement : le SHA du dernier commit de la branche, si GitHub l'a donné. La mise à
+	 * jour compare alors les commits et non les numéros de version : chaque push se voit, sans monter le numéro.
+	 */
+	public function shaAComparer(): ?string {
+		return $this->brancheDeDeveloppement() === null ? null : $this->resolveRef()['sha'];
+	}
+
+	/**
+	 * Le SHA du commit installé par la dernière mise à jour en mode de développement, ou '' s'il n'y en a pas
+	 * (installation ordinaire, ou faite avant ce mode).
+	 */
+	public function lireShaInstalle(): string {
+		return trim((string)@file_get_contents(FICHIER_LOCAL_COMMIT_INSTALLE));
 	}
 
 	/**
@@ -117,6 +145,10 @@ class UpdateManager {
 		}
 		$this->versionLocale = (string)$codeversiondecode->codeVersion;
 
+		$sha = $this->shaAComparer();
+		if ($sha !== null) {
+			return $sha !== $this->lireShaInstalle();
+		}
 		return !($this->versionLocale === $this->versionDistante);
 	}
 

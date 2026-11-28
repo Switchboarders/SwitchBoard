@@ -142,6 +142,23 @@ class RepoManager
 	}
 
 	/**
+	 * Retourne le SHA du dernier commit de la branche $branche, ou false si GitHub ne la connaît pas ou ne
+	 * répond pas. Sert au mode de développement (SB_UPDATE_BRANCH) : le SHA remplace le nom de la branche,
+	 * pour que la vérification et le téléchargement portent sur le même commit.
+	 */
+	public function getShaDeBranche(string $owner, string $repository, string $branche): string|false {
+		try {
+			$ref = $this->appelerGithub(fn($client) => $client->api('gitData')->references()->show($owner, $repository, 'heads/'.$branche));
+			$sha = $ref['object']['sha'] ?? '';
+			// 40 caractères (SHA-1), ou 64 si GitHub passe un jour au SHA-256
+			return is_string($sha) && preg_match('/^[0-9a-f]{40}([0-9a-f]{24})?$/', $sha) === 1 ? $sha : false;
+		}
+		catch (Exception $e) {
+			return false;
+		}
+	}
+
+	/**
 	 * Retourne le tag et le SHA du commit de la dernière release GitHub publiée - une
 	 * référence immuable, utilisée à la place d'un nom de branche (qui peut changer de
 	 * contenu à tout moment) pour ancrer les téléchargements de mise à jour.

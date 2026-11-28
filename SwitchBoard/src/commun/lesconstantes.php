@@ -85,6 +85,11 @@ define('NOM_FICHIER_CODE_VERSION', "codeVersion.json");
 define('FICHIER_LOCAL_CODE_VERSION', DOSSIER_UPDATEJSON.NOM_FICHIER_CODE_VERSION);
 define('FICHIER_DISTANT_CODE_VERSION', REPOSITORY_NAME."/src/updatejson/".NOM_FICHIER_CODE_VERSION);
 
+// Mode de développement (SB_UPDATE_BRANCH) : le SHA du commit installé, écrit par la mise à jour dans le nouveau src/.
+// Il n'existe jamais dans le dépôt, et une mise à jour ordinaire le fait disparaître avec l'ancien src/.
+define('NOM_FICHIER_COMMIT_INSTALLE', "commitInstalle.txt");
+define('FICHIER_LOCAL_COMMIT_INSTALLE', DOSSIER_UPDATEJSON.NOM_FICHIER_COMMIT_INSTALLE);
+
 // Autres valeurs constantes de projet
 define('SUFFIXE_FICHIER_DEPENDANCES', "precompileddependencies");
 

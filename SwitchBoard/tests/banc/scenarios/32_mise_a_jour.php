@@ -326,6 +326,49 @@ $ssh = miseAJourParSsh('-d allow_url_fopen=0');
 verifie($ssh['code'] === 0 && str_contains($ssh['sortie'], 'Mise à jour terminée'), "par SSH : réussite sous www-data, sans allow_url_fopen (".$ssh['sortie'].")");
 verifie(journalFaux('codeload.github.com') !== [], "par SSH : l'archive suit la redirection de GitHub");
 verifierInstallee("par SSH");
+verifie(commitInstalle() === '', "par SSH : une mise à jour ordinaire ne note aucun commit");
+
+// --- Mode de développement (SB_UPDATE_BRANCH) : la mise à jour suit les commits de la branche, pas les numéros ---
+$branche = 'essai/banc'; // une barre oblique, comme dans bien des noms de branche
+$shaUn = 'abc1234'.str_repeat('1', 33);
+$shaDeux = 'def5678'.str_repeat('2', 33);
+reinstaller();
+publierVersion();
+publierBranche($shaUn);
+verifie(str_starts_with(consoleVoitUneMiseAJour($branche), 'true'), "branche, premier commit : la console le voit (".consoleVoitUneMiseAJour($branche).")");
+$ssh = miseAJourParSsh('', $branche);
+verifie($ssh['code'] === 0 && str_contains($ssh['sortie'], "Branche de développement $branche, commit abc1234"), "branche, premier commit : installé, et la sortie dit quel commit (".$ssh['sortie'].")");
+verifierInstallee("branche, premier commit");
+verifie(commitInstalle() === $shaUn, "branche, premier commit : le commit installé est noté (".commitInstalle().")");
+verifie(str_starts_with(consoleVoitUneMiseAJour($branche), 'false'), "branche, premier commit : ensuite, la console ne voit plus rien à installer");
+
+// Un deuxième push, au même numéro de version : avant, « déjà à jour » ; maintenant, il s'installe
+publierVersion(fn(string $racine) => touch("$racine/SwitchBoard/src/marqueur-commit-deux"), true, 'Switchboarders-SwitchBoard-def5678');
+publierBranche($shaDeux);
+verifie(str_starts_with(consoleVoitUneMiseAJour($branche), 'true'), "branche, deuxième commit au même numéro : la console le voit");
+$ssh = miseAJourParSsh('', $branche);
+verifie($ssh['code'] === 0 && str_contains($ssh['sortie'], 'Mise à jour terminée'), "branche, deuxième commit au même numéro : installé (".$ssh['sortie'].")");
+verifie(is_file(APPLI.'/src/marqueur-commit-deux') && commitInstalle() === $shaDeux, "branche, deuxième commit : le nouveau code est en place, et son commit noté");
+verifie(sonnerieFonctionne(), "branche, deuxième commit : le groupe de sonnerie fonctionne après");
+$ssh = miseAJourParSsh('', $branche);
+verifie($ssh['code'] === 0 && str_contains($ssh['sortie'], 'déjà à jour'), "branche, même commit : déjà à jour (".$ssh['sortie'].")");
+
+// L'archive doit être celle du commit annoncé, comme pour une release
+publierBranche(str_repeat('f', 40));
+$ssh = miseAJourParSsh('', $branche);
+verifie($ssh['code'] !== 0 && str_contains($ssh['sortie'], 'ne correspond pas'), "branche, archive d'un autre commit : refusée (".$ssh['sortie'].")");
+verifie(is_file(APPLI.'/src/marqueur-commit-deux') && commitInstalle() === $shaDeux, "branche, archive d'un autre commit : le code installé ne bouge pas");
+
+// GitHub ne donne pas le commit (branche inconnue) : on retombe sur la comparaison des numéros, comme avant
+unlink(ETAT_BANC.'/github/branche.json');
+$ssh = miseAJourParSsh('', $branche);
+verifie($ssh['code'] === 0 && str_contains($ssh['sortie'], 'déjà à jour') && !str_contains($ssh['sortie'], 'Branche de développement'), "branche inconnue de GitHub : les numéros décident (".$ssh['sortie'].")");
+
+// Sans SB_UPDATE_BRANCH, rien ne change : les numéros décident, même sur un serveur qui a suivi une branche
+publierBranche($shaUn);
+verifie(str_starts_with(consoleVoitUneMiseAJour(), 'false'), "sans SB_UPDATE_BRANCH : la console compare les numéros, comme avant");
+$ssh = miseAJourParSsh();
+verifie($ssh['code'] === 0 && str_contains($ssh['sortie'], 'déjà à jour'), "sans SB_UPDATE_BRANCH : déjà à jour au même numéro, comme avant (".$ssh['sortie'].")");
 
 // --- Un jeton GitHub révoqué : le dépôt est public, la vérification et la mise à jour se font sans lui, et la console le dit ---
 reinstaller();

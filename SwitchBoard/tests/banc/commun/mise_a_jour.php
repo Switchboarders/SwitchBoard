@@ -23,9 +23,10 @@ function oublierCopieInstallation(): void {
 }
 
 // Le nouveau dépôt sur le faux GitHub. $modifier reçoit le dossier du dépôt avant la création de l'archive.
-function publierVersion(?callable $modifier = null, bool $avecArchive = true): void {
+// $racineArchive est le dossier racine du zip, que GitHub nomme d'après le commit ({owner}-{repo}-{sha court}).
+function publierVersion(?callable $modifier = null, bool $avecArchive = true, string $racineArchive = RACINE_ARCHIVE): void {
 	exec('rm -rf '.DEPOT_NEUF.' '.ETAT_BANC.'/github');
-	$racine = DEPOT_NEUF.'/'.RACINE_ARCHIVE;
+	$racine = DEPOT_NEUF.'/'.$racineArchive;
 	mkdir("$racine/SwitchBoard", 0755, true);
 	exec('cp -a '.COPIE_SRC." $racine/SwitchBoard/src");
 	$updatejson = "$racine/SwitchBoard/src/updatejson";
@@ -45,9 +46,15 @@ function publierVersion(?callable $modifier = null, bool $avecArchive = true): v
 		$modifier($racine);
 	}
 	if ($avecArchive) {
-		exec('cd '.DEPOT_NEUF.' && zip -q -r '.ETAT_BANC.'/github/depot.zip '.RACINE_ARCHIVE);
+		exec('cd '.DEPOT_NEUF.' && zip -q -r '.ETAT_BANC.'/github/depot.zip '.$racineArchive);
 	}
 	exec('chown -R www-data:www-data '.ETAT_BANC.'/github');
+}
+
+// Le dernier commit de la branche de développement, tel que le faux GitHub le donne (après publierVersion())
+function publierBranche(string $sha): void {
+	file_put_contents(ETAT_BANC.'/github/branche.json', json_encode(['sha_du_banc' => $sha]));
+	exec('chown www-data:www-data '.ETAT_BANC.'/github/branche.json');
 }
 
 // Remplace la migration de la nouvelle version par ces entrées
@@ -95,9 +102,25 @@ function cliquerMettreAJour(): string {
 }
 
 // Lance src/miseajour.php comme par SSH, sous le compte du serveur web. Retourne ['code', 'sortie'].
-function miseAJourParSsh(string $optionsPhp = ''): array {
-	exec('su -s /bin/sh www-data -c '.escapeshellarg("php $optionsPhp ".APPLI.'/src/miseajour.php 2>&1'), $sortie, $code);
+// $branche : la branche de développement suivie (SB_UPDATE_BRANCH), comme sur un serveur de test.
+function miseAJourParSsh(string $optionsPhp = '', string $branche = ''): array {
+	$env = $branche === '' ? '' : 'SB_UPDATE_BRANCH='.escapeshellarg($branche).' ';
+	exec('su -s /bin/sh www-data -c '.escapeshellarg($env."php $optionsPhp ".APPLI.'/src/miseajour.php 2>&1'), $sortie, $code);
 	return ['code' => $code, 'sortie' => implode(' | ', $sortie)];
+}
+
+// Ce que la console verrait : checkNewVersionAvailable() sous www-data, avec ou sans branche de développement.
+// Retourne « true » ou « false », suivi de la ligne du mode de développement si elle s'applique.
+function consoleVoitUneMiseAJour(string $branche = ''): string {
+	$code = 'require "'.APPLI.'/src/commun/lesconstantes.php"; require SRC_DIRECTORY."updatemanager.php";'
+		.' $g = new UpdateManager(); var_export($g->checkNewVersionAvailable());'
+		.' echo " ", (string)$g->shaAComparer(), " ", $g->lireShaInstalle();';
+	$env = $branche === '' ? '' : 'SB_UPDATE_BRANCH='.escapeshellarg($branche).' ';
+	exec('su -s /bin/sh www-data -c '.escapeshellarg($env.'php -r '.escapeshellarg($code)).' 2>&1', $sortie);
+	return trim(implode(' ', $sortie));
+}
+function commitInstalle(): string {
+	return trim((string)@file_get_contents(APPLI.'/src/updatejson/commitInstalle.txt'));
 }
 
 // Démarre la mise à jour par SSH sans attendre sa fin, et revient quand elle est rendue à sa migration qui dort
