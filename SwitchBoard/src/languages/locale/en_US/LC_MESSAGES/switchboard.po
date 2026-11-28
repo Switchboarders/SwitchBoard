@@ -4000,3 +4000,71 @@ msgstr "Remove this website? Its visitors will no longer be able to chat."
 
 msgid "Relier un site Web"
 msgstr "Link a website"
+
+#: modules/systeme/Migrations.php
+#, php-format
+msgid "Le dossier des migrations %s est introuvable."
+msgstr "The migrations folder %s cannot be found."
+
+#: modules/systeme/Migrations.php
+#, php-format
+msgid "La migration %s est mal nommée : le nom attendu est AAAAMMJJ-HHMM-description.sql, en minuscules, sans accents."
+msgstr "The migration %s is badly named: the expected name is YYYYMMDD-HHMM-description.sql, in lowercase, without accents."
+
+#: modules/systeme/Migrations.php
+#, php-format
+msgid "La migration %s est illisible."
+msgstr "The migration %s is unreadable."
+
+#: modules/donnees/DatabaseManager.php
+msgid "La table migrations_appliquees est absente : la base de données n'est pas encore passée par la version qui la crée."
+msgstr "The migrations_appliquees table is missing: the database has not yet gone through the version that creates it."
+
+#: modules/systeme/MiseAJour.php
+#, php-format
+msgid "Rien n'a changé : ces migrations ont été modifiées depuis leur application (%s). Une migration appliquée ne se modifie jamais : ajoutez-en une nouvelle. En développement, pour en rejouer une, défaites ce qu'elle a fait et retirez sa ligne de la table migrations_appliquees."
+msgstr "Nothing has changed: these migrations were modified after being applied (%s). An applied migration is never modified: add a new one. In development, to replay one, undo what it did and remove its row from the migrations_appliquees table."
+
+#: modules/systeme/MiseAJour.php
+#, php-format
+msgid "Attention : la base de données a des migrations que la nouvelle version ne connaît pas (%s). La mise à jour continue."
+msgstr "Warning: the database has migrations that the new version does not know (%s). The update continues."
+
+#: modules/systeme/MiseAJour.php
+#, php-format
+msgid "Migration de la base de données : %s..."
+msgstr "Database migration: %s..."
+
+#: modules/systeme/MiseAJour.php
+#, php-format
+msgid "La migration %s a échoué : elle n'est pas inscrite, les migrations d'avant restent appliquées et l'ancien code reste en place. Erreur : %s. Si l'erreur dit qu'une table ou une colonne existe déjà, un essai interrompu a pu en faire une partie : vérifiez le schéma, défaites ce qu'elle a déjà fait, puis relancez."
+msgstr "The migration %s failed: it is not recorded, the previous migrations remain applied and the old code stays in place. Error: %s. If the error says that a table or a column already exists, an interrupted attempt may have done part of it: check the schema, undo what it already did, then run again."
+
+#: portail/adminpanel.php
+#, php-format
+msgid "Version du code installée : %s | disponible sur GitHub : %s | %s"
+msgstr "Installed code version: %s | available on GitHub: %s | %s"
+
+#: portail/adminpanel.php
+#, php-format
+msgid "migrations de la BD illisibles : %s"
+msgstr "database migrations unreadable: %s"
+
+#: portail/adminpanel.php
+#, php-format
+msgid "dernière migration de la BD : %s | migrations en attente : %d"
+msgstr "last database migration: %s | pending migrations: %d"
+
+#: portail/adminpanel.php
+msgid "aucune"
+msgstr "none"
+
+#: portail/adminpanel.php
+#, php-format
+msgid "migrations inconnues du code : %d"
+msgstr "migrations unknown to the code: %d"
+
+#: portail/adminpanel.php
+#, php-format
+msgid "migrations modifiées après application : %s"
+msgstr "migrations modified after being applied: %s"

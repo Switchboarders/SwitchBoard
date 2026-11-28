@@ -77,6 +77,9 @@ define('BRANCHE_POUR_MAJ', "main");
 // Noms de fichiers JSON version
 define('NOM_FICHIER_DB_VERSION', "dbVersion.json");
 
+// Les migrations de la BD par nom (voir modules/systeme/Migrations.php), dans updatejson/
+define('NOM_DOSSIER_MIGRATIONS', "migrations");
+
 // Dossier pour les fichiers updatejson
 define('DOSSIER_UPDATEJSON', BASE_DIRECTORY."src/updatejson/");
 

@@ -4,7 +4,7 @@ $this->description = "";
 $this->usage = "adduserloginandprivileges";
 
 // Vérification si l'utilisateur a accepté la mise à jour. Pour rejouer une migration en
-// développement, corrigez la ligne 'db version' de la table parameters.
+// développement, défaites ce qu'elle a fait et retirez sa ligne de la table migrations_appliquees.
 if (isset($_POST['update_choice'])) {
     requireAdmin($this->webpageparent->databasemanager);
     requireCsrf();

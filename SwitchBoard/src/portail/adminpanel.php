@@ -58,16 +58,14 @@ class AdminPanel{
 		$myUpdateManager = new UpdateManager();
 		$nouvelleVersionDisponible = $myUpdateManager->checkNewVersionAvailable();
 
-		// Les trois compteurs qui déterminent l'état des mises à jour. Ils sont indépendants
-		// (le code et le schéma de BD avancent séparément) et étaient jusqu'ici invisibles :
-		// impossible de comprendre "aucune mise à jour détectée" ou un échec de migration
-		// sans aller lire un fichier JSON sur le serveur et une ligne dans la table parameters.
+		// Ce qui détermine l'état des mises à jour, visible sans aller lire un fichier JSON sur le serveur ni une table :
+		// sans lui, impossible de comprendre « aucune mise à jour détectée » ou un échec de migration.
 		echo "<div class='updatemessage'>"
 			.htmlspecialchars(sprintf(
-				_("Version du code installée : %s | disponible sur GitHub : %s | version du schéma de BD : %s"),
+				_("Version du code installée : %s | disponible sur GitHub : %s | %s"),
 				$myUpdateManager->getVersionLocale() !== '' ? $myUpdateManager->getVersionLocale() : '?',
 				$myUpdateManager->getVersionDistante() !== '' ? $myUpdateManager->getVersionDistante() : '?',
-				(string)$this->databasemanager->getDbVersion()
+				$this->etatDesMigrations()
 			))
 			."</div>\n";
 		// Le mode de développement se voit : une ligne SetEnv oubliée dans un .htaccess a déjà bloqué un serveur de test
@@ -106,6 +104,29 @@ class AdminPanel{
 		$displayadminpanel->addFooter('pages/utilisateur/footer.php');
 		$displayadminpanel->render();
 	}
+
+	/**
+	 * L'état de la BD face au code installé : sa dernière migration, et l'écart avec updatejson/migrations/. Une
+	 * erreur ne fait qu'un message : la console doit s'afficher même avec une BD ou un dossier en mauvais état.
+	 */
+	private function etatDesMigrations(): string {
+		try {
+			$comparaison = Migrations::comparer(Migrations::lireDossier(DOSSIER_UPDATEJSON.NOM_DOSSIER_MIGRATIONS), $this->databasemanager->lireMigrationsAppliquees());
+			$derniere = $this->databasemanager->derniereMigrationAppliquee();
+		} catch (\Throwable $erreur) {
+			return sprintf(_("migrations de la BD illisibles : %s"), $erreur->getMessage());
+		}
+		$etat = sprintf(_("dernière migration de la BD : %s | migrations en attente : %d"),
+			$derniere === null ? _("aucune") : $derniere['nom'], count($comparaison['enAttente']));
+		if ($comparaison['enTrop'] !== []) {
+			$etat .= ' | '.sprintf(_("migrations inconnues du code : %d"), count($comparaison['enTrop']));
+		}
+		if ($comparaison['modifiees'] !== []) {
+			$etat .= ' | '.sprintf(_("migrations modifiées après application : %s"), implode(', ', $comparaison['modifiees']));
+		}
+		return $etat;
+	}
+
 	/**
 	 * Affiche une étape de la mise à jour, en vidant les tampons de sortie immédiatement.
 	 * La mise à jour peut mourir sur une erreur fatale non rattrapable (dépassement de la

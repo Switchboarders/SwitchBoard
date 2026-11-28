@@ -62,26 +62,51 @@ class DatabaseManager {
 	}
 
 	/**
-	 * Applique une entrée de dbVersion.json et avance le compteur 'db version'. Une entrée vide ne fait
-	 * qu'avancer le compteur. Le compteur ne bouge pas si le SQL échoue, y compris sur une instruction qui
-	 * n'est pas la première d'une entrée qui en contient plusieurs.
+	 * Les migrations déjà appliquées (voir Migrations) : nom du fichier => empreinte de son contenu.
 	 *
+	 * @throws RuntimeException Si la table migrations_appliquees n'existe pas : la BD n'est pas passée par la version
+	 * « pont », qui la crée.
+	 */
+	public function lireMigrationsAppliquees(): array {
+		$this->exigerTableDesMigrations();
+		$lignes = $this->conn->query('SELECT nom, empreinte FROM migrations_appliquees')->fetch_all(MYSQLI_ASSOC);
+		return array_column($lignes, 'empreinte', 'nom');
+	}
+
+	/**
+	 * La dernière migration appliquée, pour la console : la plus récente par sa date d'application (une migration
+	 * plus ancienne par son nom peut arriver après une plus récente).
+	 *
+	 * @return ?array{nom:string, version_code:string, date_application:string} Null si aucune n'est appliquée.
+	 * @throws RuntimeException Si la table migrations_appliquees n'existe pas.
+	 */
+	public function derniereMigrationAppliquee(): ?array {
+		$this->exigerTableDesMigrations();
+		$requete = 'SELECT nom, version_code, date_application FROM migrations_appliquees ORDER BY date_application DESC, nom DESC LIMIT 1';
+		return $this->conn->query($requete)->fetch_assoc();
+	}
+
+	private function exigerTableDesMigrations(): void {
+		if ($this->conn->query("SHOW TABLES LIKE 'migrations_appliquees'")->num_rows === 0) {
+			throw new RuntimeException(_("La table migrations_appliquees est absente : la base de données n'est pas encore passée par la version qui la crée."));
+		}
+	}
+
+	/**
+	 * Applique une migration de updatejson/migrations/ et l'inscrit dans migrations_appliquees, avec la version du code
+	 * qui l'applique. Un fichier vide ne fait que l'inscrire. Rien n'est inscrit si le SQL échoue, y compris sur une
+	 * instruction qui n'est pas la première d'un fichier qui en contient plusieurs.
+	 *
+	 * @param string $empreinte Le SHA-256 du contenu du fichier (Migrations::lireDossier()).
 	 * @throws mysqli_sql_exception
 	 */
-	public function appliquerMigration(string $sql, int $noVersion): void {
+	public function appliquerMigration(string $nom, string $sql, string $empreinte, string $versionCode): void {
 		if (trim($sql) !== '') {
 			$this->executerInstructions($sql);
 		}
-		$version = (string)$noVersion;
-		$requete = $this->conn->prepare("UPDATE parameters SET paramvalue = ? WHERE paramname = 'db version'");
-		$requete->bind_param('s', $version);
-		$requete->execute();
-
-		// parameters n'a pas de clé : un ON DUPLICATE KEY ajouterait une ligne à chaque fois
-		$this->conn->query("DELETE FROM parameters WHERE paramname = 'date maj version'");
-		$date = date('Y-m-d');
-		$requete = $this->conn->prepare("INSERT INTO parameters (paramname, paramvalue) VALUES ('date maj version', ?)");
-		$requete->bind_param('s', $date);
+		$date = date('Y-m-d H:i:s');
+		$requete = $this->conn->prepare('INSERT INTO migrations_appliquees (nom, empreinte, version_code, date_application) VALUES (?, ?, ?, ?)');
+		$requete->bind_param('ssss', $nom, $empreinte, $versionCode, $date);
 		$requete->execute();
 	}
 
@@ -128,8 +153,10 @@ class DatabaseManager {
 	/**
 	 * Remet la BD dans l'état du dump $backupPath (un BD.sql de backupDatabase()).
 	 *
-	 * Une table créée depuis le dump est retirée : le dump ne la connaît pas, et elle resterait alors que le
-	 * compteur 'db version' recule, donc la migration qui l'a créée échouerait à la mise à jour suivante.
+	 * La table migrations_appliquees est dans le dump : elle revient donc avec la BD, et les migrations faites depuis
+	 * redeviennent en attente. Une table créée depuis le dump est retirée : le dump ne la connaît pas, et elle
+	 * resterait alors que sa migration n'est plus inscrite, donc cette migration échouerait à la mise à jour suivante.
+	 * Si le dump date d'avant la table migrations_appliquees elle-même, elle est retirée comme les autres.
 	 *
 	 * @throws RuntimeException Si le fichier n'est pas un dump de la BD.
 	 * @throws mysqli_sql_exception
@@ -1189,18 +1216,26 @@ class DatabaseManager {
 		$this->appliquerMigrationsDeLInstallation((int)$structure['version']);
 	}
 
+	// CHANTIER VERSIONS, tâche 2b : l'installation neuve suit encore dbVersion.json. Elle passera aux migrations par nom
+	// (structure figée avec migrations_appliquees, puis les fichiers de updatejson/migrations/) avant la fusion.
 	private function appliquerMigrationsDeLInstallation(int $versionFigee): void {
 		$contenu = json_decode((string)file_get_contents(DOSSIER_UPDATEJSON.NOM_FICHIER_DB_VERSION), true);
 		if (!is_array($contenu) || !is_array($contenu['versions'] ?? null)) {
 			throw new RuntimeException(NOM_FICHIER_DB_VERSION." est illisible : l'installation neuve ne peut pas être terminée.");
 		}
+		$requete = $this->conn->prepare("UPDATE parameters SET paramvalue = ? WHERE paramname = 'db version'");
 		foreach ($contenu['versions'] as $entree) {
 			$noVersion = (int)($entree['noVersion'] ?? 0);
 			if ($noVersion <= $versionFigee) {
 				continue;
 			}
-			$sql = $entree['sql'] ?? (string)file_get_contents(DOSSIER_UPDATEJSON.($entree['file'] ?? ''));
-			$this->appliquerMigration((string)$sql, $noVersion);
+			$sql = (string)($entree['sql'] ?? file_get_contents(DOSSIER_UPDATEJSON.($entree['file'] ?? '')));
+			if (trim($sql) !== '') {
+				$this->executerInstructions($sql);
+			}
+			$version = (string)$noVersion;
+			$requete->bind_param('s', $version);
+			$requete->execute();
 		}
 	}
 

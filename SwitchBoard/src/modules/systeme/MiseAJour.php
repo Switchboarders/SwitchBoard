@@ -55,7 +55,7 @@ class MiseAJour {
 			}
 			$this->sauvegarderBD($neuf['migrations']);
 			$this->prendreVerrouSonnerie();
-			$this->migrer($neuf['migrations']);
+			$this->migrer($neuf['migrations'], $neuf['version']);
 			$this->remplacerDependances($neuf['vendor']);
 			$this->remplacerCode($neuf);
 			$this->viderDownload();
@@ -122,7 +122,7 @@ class MiseAJour {
 	/**
 	 * Télécharge, extrait et vérifie tout ce qui peut l'être avant de toucher à quoi que ce soit.
 	 *
-	 * @return array{src:string, version:string, migrations:list<array{noVersion:int, sql:string}>, vendor:?string, sha:?string}
+	 * @return array{src:string, version:string, migrations:list<array{nom:string, sql:string, empreinte:string}>, vendor:?string, sha:?string}
 	 * 'vendor' est le dossier des nouvelles dépendances, ou null si elles n'ont pas changé. 'sha' est le commit de la
 	 * branche de développement (SB_UPDATE_BRANCH), ou null en production.
 	 */
@@ -185,44 +185,23 @@ class MiseAJour {
 	}
 
 	/**
-	 * Le SQL est lu ici, dans l'archive : celui de l'ancien src/ ne contient pas les nouvelles entrées.
+	 * Le SQL est lu ici, dans l'archive : l'ancien src/ ne contient pas les nouvelles migrations. Tout est vérifié avant
+	 * la sauvegarde : une migration modifiée après son application arrête la mise à jour sans rien toucher.
 	 *
-	 * @return list<array{noVersion:int, sql:string}> Les entrées plus récentes que la BD, en ordre croissant.
+	 * @return list<array{nom:string, sql:string, empreinte:string}> Les migrations à appliquer, dans l'ordre des noms.
 	 */
 	private function lireMigrations(string $src): array {
-		$contenu = json_decode((string)@file_get_contents("$src/updatejson/".NOM_FICHIER_DB_VERSION), true);
-		if (!is_array($contenu) || !is_array($contenu['versions'] ?? null)) {
-			throw new RuntimeException(sprintf(_("%s est illisible dans l'archive téléchargée."), NOM_FICHIER_DB_VERSION));
+		$comparaison = Migrations::comparer(Migrations::lireDossier("$src/updatejson/".NOM_DOSSIER_MIGRATIONS), $this->bd->lireMigrationsAppliquees());
+		if ($comparaison['modifiees'] !== []) {
+			throw new RuntimeException(sprintf(_("Rien n'a changé : ces migrations ont été modifiées depuis leur application (%s). Une migration appliquée ne se modifie jamais : ajoutez-en une nouvelle. En développement, pour en rejouer une, défaites ce qu'elle a fait et retirez sa ligne de la table migrations_appliquees."),
+				implode(', ', $comparaison['modifiees'])));
 		}
-		$versionBD = $this->bd->getDbVersion();
-		if ($versionBD === false) {
-			throw new RuntimeException(_("La version de la base de données est introuvable (table parameters, ligne 'db version')."));
+		// Un retour arrière du code ne doit pas empêcher de repartir : on prévient seulement
+		if ($comparaison['enTrop'] !== []) {
+			($this->signaler)(sprintf(_("Attention : la base de données a des migrations que la nouvelle version ne connaît pas (%s). La mise à jour continue."),
+				implode(', ', $comparaison['enTrop'])));
 		}
-		$migrations = [];
-		$precedente = 0;
-		foreach ($contenu['versions'] as $entree) {
-			$noVersion = (int)($entree['noVersion'] ?? 0);
-			if ($noVersion <= $precedente) {
-				throw new RuntimeException(sprintf(_("%s n'est pas en ordre croissant (version %d)."), NOM_FICHIER_DB_VERSION, $noVersion));
-			}
-			$precedente = $noVersion;
-			$sql = $this->lireSql($entree, $src);
-			if ($noVersion > (int)$versionBD) {
-				$migrations[] = ['noVersion' => $noVersion, 'sql' => $sql];
-			}
-		}
-		return $migrations;
-	}
-
-	private function lireSql(array $entree, string $src): string {
-		if (isset($entree['sql'])) {
-			return (string)$entree['sql'];
-		}
-		$fichier = "$src/updatejson/".($entree['file'] ?? '');
-		if (!is_file($fichier)) {
-			throw new RuntimeException(sprintf(_("Le fichier de la migration %d est absent de l'archive téléchargée."), (int)$entree['noVersion']));
-		}
-		return (string)file_get_contents($fichier);
+		return $comparaison['enAttente'];
 	}
 
 	// Extraites ici et non au moment de les remplacer : une archive de dépendances corrompue doit arrêter la
@@ -292,24 +271,22 @@ class MiseAJour {
 		}
 	}
 
-	private function migrer(array $migrations): void {
+	private function migrer(array $migrations, string $versionCode): void {
 		if ($migrations === []) {
 			return;
 		}
 		// Le téléchargement et la sauvegarde ont pu dépasser le délai d'inactivité de la connexion
 		$this->bd->refreshdbconnexion();
-		$versionAtteinte = (int)$this->bd->getDbVersion();
 		foreach ($migrations as $migration) {
-			($this->signaler)(sprintf(_("Migration de la base de données vers la version %d..."), $migration['noVersion']));
+			($this->signaler)(sprintf(_("Migration de la base de données : %s..."), $migration['nom']));
 			try {
-				$this->bd->appliquerMigration($migration['sql'], $migration['noVersion']);
+				$this->bd->appliquerMigration($migration['nom'], $migration['sql'], $migration['empreinte'], $versionCode);
 			} catch (\mysqli_sql_exception $erreur) {
 				// Le DDL de MariaDB ne se défait pas, et une instruction déjà reçue par le serveur va au bout même
-				// si PHP est tué : le compteur peut alors être en retard sur le schéma.
-				throw new RuntimeException(sprintf(_("La migration %d a échoué. La base de données est à la version %d et l'ancien code reste en place. Erreur : %s. Si l'erreur dit qu'une table ou une colonne existe déjà, un essai interrompu a pu l'appliquer sans avancer le compteur : vérifiez le schéma, corrigez la ligne 'db version' de la table parameters, puis relancez."),
-					$migration['noVersion'], $versionAtteinte, $erreur->getMessage()), 0, $erreur);
+				// si PHP est tué : la migration peut alors être faite en partie sans être inscrite.
+				throw new RuntimeException(sprintf(_("La migration %s a échoué : elle n'est pas inscrite, les migrations d'avant restent appliquées et l'ancien code reste en place. Erreur : %s. Si l'erreur dit qu'une table ou une colonne existe déjà, un essai interrompu a pu en faire une partie : vérifiez le schéma, défaites ce qu'elle a déjà fait, puis relancez."),
+					$migration['nom'], $erreur->getMessage()), 0, $erreur);
 			}
-			$versionAtteinte = $migration['noVersion'];
 		}
 	}
 
