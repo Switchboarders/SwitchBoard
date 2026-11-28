@@ -42,26 +42,6 @@ class DatabaseManager {
 		return new mysqli($this->servername, $this->username, $this->password, $this->dbname);
 	}
 	/**
-	 * Read the table "parameters" to get the current version number
-	 * of SwitchBoard database.
-	 * 
-	 * @return Database version number if reading is successful;
-	 * False otherwise.
-	 */
-	public function getDbVersion() {
-		$fatiguant = "db version";
-		$sql = "SELECT paramvalue FROM parameters WHERE paramname = '$fatiguant'";
-		$result = $this->conn->query($sql);
-
-		$row = $result->fetch_assoc();
-		if (! empty($row)) {
-			return $row['paramvalue'];
-		 }
-
-		return False;
-	}
-
-	/**
 	 * Les migrations déjà appliquées (voir Migrations) : nom du fichier => empreinte de son contenu.
 	 *
 	 * @throws RuntimeException Si la table migrations_appliquees n'existe pas : la BD n'est pas passée par la version
@@ -1184,8 +1164,8 @@ class DatabaseManager {
 	}
 	/**
 	 * Le fichier de la structure figée de la BD (commun/structure-figee-<version>.sql) : sa version, et son SQL.
-	 * Une installation neuve part de là, puis reçoit les migrations de dbVersion.json au-dessus de cette version.
-	 * Le fichier ne change jamais : un changement de structure s'ajoute comme migration.
+	 * Une installation neuve part de là (voir createDatabase()).
+	 * Le fichier ne change jamais : un changement de structure s'ajoute comme migration (updatejson/migrations/).
 	 */
 	public static function structureFigee(): array {
 		$fichiers = glob(SRC_DIRECTORY.'commun/structure-figee-*.sql') ?: [];
@@ -1195,47 +1175,21 @@ class DatabaseManager {
 		return ['version' => (int)$morceaux[1], 'sql' => (string)file_get_contents($fichiers[0])];
 	}
 	/**
-	 * Crée les tables d'une installation neuve : la structure figée, le compteur de BD à sa version, puis les migrations
-	 * de dbVersion.json au-dessus de cette version : le code installé attend la BD de sa propre version, et la mise à jour
-	 * ne rattrape rien (le code est déjà à jour).
+	 * Crée les tables d'une installation neuve, comme celles d'un serveur mis à jour : la structure figée, la table
+	 * migrations_appliquees (le même SQL que la version « pont » applique aux serveurs existants), puis toutes les
+	 * migrations de updatejson/migrations/, inscrites avec la version du code installé. Le code installé attend la BD de
+	 * sa propre version, et la mise à jour ne rattrape rien (le code est déjà à jour).
+	 *
+	 * Les entrées de dbVersion.json au-dessus de la structure figée n'ont pas de SQL (vérifié par le banc) : il n'y a
+	 * rien à en appliquer.
 	 * Une erreur n'est pas avalée : une installation à moitié créée doit se voir tout de suite.
 	 */
 	public function createDatabase(){
-		$structure = self::structureFigee();
-		// La boucle consomme tous les jeux de résultats (obligatoire avec multi_query pour que la connexion reste utilisable)
-		$this->conn->multi_query($structure['sql']);
-		do {
-			if ($resultat = $this->conn->store_result()) {
-				$resultat->free();
-			}
-		} while ($this->conn->next_result());
-		$requete = $this->conn->prepare("INSERT INTO parameters (paramname, paramvalue) VALUES ('db version', ?)");
-		$version = (string)$structure['version'];
-		$requete->bind_param('s', $version);
-		$requete->execute();
-		$this->appliquerMigrationsDeLInstallation((int)$structure['version']);
-	}
-
-	// CHANTIER VERSIONS, tâche 2b : l'installation neuve suit encore dbVersion.json. Elle passera aux migrations par nom
-	// (structure figée avec migrations_appliquees, puis les fichiers de updatejson/migrations/) avant la fusion.
-	private function appliquerMigrationsDeLInstallation(int $versionFigee): void {
-		$contenu = json_decode((string)file_get_contents(DOSSIER_UPDATEJSON.NOM_FICHIER_DB_VERSION), true);
-		if (!is_array($contenu) || !is_array($contenu['versions'] ?? null)) {
-			throw new RuntimeException(NOM_FICHIER_DB_VERSION." est illisible : l'installation neuve ne peut pas être terminée.");
-		}
-		$requete = $this->conn->prepare("UPDATE parameters SET paramvalue = ? WHERE paramname = 'db version'");
-		foreach ($contenu['versions'] as $entree) {
-			$noVersion = (int)($entree['noVersion'] ?? 0);
-			if ($noVersion <= $versionFigee) {
-				continue;
-			}
-			$sql = (string)($entree['sql'] ?? file_get_contents(DOSSIER_UPDATEJSON.($entree['file'] ?? '')));
-			if (trim($sql) !== '') {
-				$this->executerInstructions($sql);
-			}
-			$version = (string)$noVersion;
-			$requete->bind_param('s', $version);
-			$requete->execute();
+		$this->executerInstructions(self::structureFigee()['sql']);
+		$this->executerInstructions((string)file_get_contents(FICHIER_TABLE_DES_MIGRATIONS));
+		$versionCode = (string)(json_decode((string)file_get_contents(FICHIER_LOCAL_CODE_VERSION), true)['codeVersion'] ?? '');
+		foreach (Migrations::lireDossier(DOSSIER_UPDATEJSON.NOM_DOSSIER_MIGRATIONS) as $migration) {
+			$this->appliquerMigration($migration['nom'], $migration['sql'], $migration['empreinte'], $versionCode);
 		}
 	}
 

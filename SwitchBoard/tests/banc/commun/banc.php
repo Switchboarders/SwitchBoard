@@ -40,7 +40,8 @@ function connexionBD(): mysqli {
 }
 
 // Une BD à la version actuelle, comme une installation neuve : le vrai constructeur de DatabaseManager crée la structure
-// figée (commun/structure-figee-*.sql) puis applique lui-même les migrations de dbVersion.json au-dessus de sa version.
+// figée (commun/structure-figee-*.sql) et la table migrations_appliquees, puis applique les migrations de
+// updatejson/migrations/.
 // Retourne les erreurs de cette création : la liste doit rester vide.
 function installerBD(): array {
 	viderBD();

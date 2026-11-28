@@ -83,6 +83,10 @@ define('NOM_DOSSIER_MIGRATIONS', "migrations");
 // Dossier pour les fichiers updatejson
 define('DOSSIER_UPDATEJSON', BASE_DIRECTORY."src/updatejson/");
 
+// La table qui retient les migrations appliquées : créée par la version « pont » sur les serveurs existants, et par
+// l'installation neuve (DatabaseManager::createDatabase())
+define('FICHIER_TABLE_DES_MIGRATIONS', DOSSIER_UPDATEJSON."migrationsappliquees1.sql");
+
 // Chemins vers fichiers distants dans le repository GitHub
 define('NOM_FICHIER_CODE_VERSION', "codeVersion.json");
 define('FICHIER_LOCAL_CODE_VERSION', DOSSIER_UPDATEJSON.NOM_FICHIER_CODE_VERSION);

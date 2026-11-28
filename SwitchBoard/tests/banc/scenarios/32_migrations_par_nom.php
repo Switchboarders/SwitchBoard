@@ -18,13 +18,8 @@ const SQL = [
 	QUI_ECHOUE => "CREATE TABLE banc_qui_echoue (id int) ENGINE=InnoDB;\nALTER TABLE banc_table_absente ADD COLUMN x int;\n",
 ];
 
-// CHANTIER VERSIONS, tâche 2b : l'installation neuve crée cette table elle-même, et cette fonction disparaît
-function installerAvecTableDesMigrations(): void {
-	reinstaller();
-	creerTableDesMigrations();
-}
 function creerTableDesMigrations(): void {
-	connexionBD()->query(file_get_contents(APPLI.'/src/updatejson/migrationsappliquees1.sql'));
+	connexionBD()->query(file_get_contents(FICHIER_TABLE_DES_MIGRATIONS));
 }
 // La console d'administration, comme un admin la voit
 function console(): string {
@@ -77,12 +72,39 @@ function structureDuBanc(): array {
 
 garderCopieInstallation();
 
+// --- Installation neuve : la structure figée, la table des migrations, puis les migrations du dépôt ---
+$figee = DatabaseManager::structureFigee();
+$entreesAvecSql = array_filter(json_decode(file_get_contents(DOSSIER_UPDATEJSON.NOM_FICHIER_DB_VERSION), true)['versions'],
+	fn(array $entree) => (int)$entree['noVersion'] > $figee['version'] && (isset($entree['file']) || trim((string)($entree['sql'] ?? '')) !== ''));
+verifie($entreesAvecSql === [], "installation neuve : aucune entrée de dbVersion.json au-dessus de la structure figée {$figee['version']} n'a de SQL, l'installation neuve n'a rien à en appliquer");
+$erreurs = installerBD();
+verifie($erreurs === [], "installation neuve : aucune erreur (".implode(' | ', $erreurs).")");
+preg_match_all('/CREATE TABLE `([a-z_]+)`/', $figee['sql'], $tablesFigees);
+$tablesAttendues = array_merge($tablesFigees[1], ['migrations_appliquees']);
+sort($tablesAttendues);
+$tablesNeuves = array_column(connexionBD()->query('SHOW TABLES')->fetch_all(), 0);
+sort($tablesNeuves);
+verifie($tablesNeuves === $tablesAttendues, "installation neuve : les tables de la structure figée et migrations_appliquees, ni plus ni moins (".implode(',', $tablesNeuves).")");
+verifie(connexionBD()->query("SELECT COUNT(*) FROM parameters WHERE paramname IN ('db version', 'date maj version')")->fetch_row()[0] == 0, "installation neuve : plus de ligne 'db version'");
+verifie(inscrites() === [], "installation neuve : le dépôt n'a encore aucune migration, rien n'est inscrit");
+// Avec des migrations dans le dépôt : appliquées et inscrites avec la version du code installé
+$dossierDuDepot = DOSSIER_UPDATEJSON.NOM_DOSSIER_MIGRATIONS;
+file_put_contents("$dossierDuDepot/".B, SQL[B]);
+file_put_contents("$dossierDuDepot/".A, SQL[A]);
+$erreurs = installerBD();
+unlink("$dossierDuDepot/".A);
+unlink("$dossierDuDepot/".B);
+verifie($erreurs === [] && tablesDuBanc() === ['banc_a', 'banc_b'], "installation neuve avec migrations : elles sont appliquées (".implode(' | ', $erreurs).")");
+$versionInstallee = versionCode();
+verifie(inscrites() === [A => [hash('sha256', SQL[A]), $versionInstallee], B => [hash('sha256', SQL[B]), $versionInstallee]], "installation neuve avec migrations : inscrites avec la version du code installé ($versionInstallee)");
+$structureNeuveAvecAB = structureDuBanc();
+
 verifie(is_file(APPLI.'/src/updatejson/'.NOM_DOSSIER_MIGRATIONS.'/README.md'), "le dossier des migrations existe dans le dépôt, gardé par son README");
 $fichiersDuDepot = Migrations::lireDossier(APPLI.'/src/updatejson/'.NOM_DOSSIER_MIGRATIONS);
 verifie(array_filter(array_column($fichiersDuDepot, 'nom'), fn($nom) => !preg_match(Migrations::MOTIF_NOM, $nom)) === [], "les migrations du dépôt sont bien nommées");
 
 // --- Deux migrations : appliquées dans l'ordre, inscrites avec leur empreinte et la version du code ---
-installerAvecTableDesMigrations();
+reinstaller();
 publierMigrations([B => SQL[B], A => SQL[A]]);
 $maj = miseAJourParSsh();
 verifie($maj['code'] === 0, "deux migrations : la mise à jour réussit (".$maj['sortie'].")");
@@ -91,6 +113,7 @@ verifie(inscrites() === inscritesAttendues([A, B]), "deux migrations : inscrites
 verifie(tablesDuBanc() === ['banc_a', 'banc_b'], "deux migrations : les tables sont créées");
 verifie(nouveauCodeEnPlace(), "deux migrations : le nouveau code est en place");
 $structureAPuisB = structureDuBanc();
+verifie($structureAPuisB === $structureNeuveAvecAB, "deux migrations : la même structure qu'une installation neuve qui les a");
 
 // La console montre où en est la BD
 $console = console();
@@ -158,7 +181,7 @@ $console = console();
 verifie(str_contains($console, 'migrations inconnues du code : 1'), "en trop : la console le montre");
 
 // --- La même base, quel que soit l'ordre d'arrivée de deux branches ---
-installerAvecTableDesMigrations();
+reinstaller();
 publierMigrations([B => SQL[B]]);
 $premiere = miseAJourParSsh();
 publierMigrations([A => SQL[A], B => SQL[B]]);
@@ -167,7 +190,7 @@ verifie($premiere['code'] === 0 && $seconde['code'] === 0, "B puis A : les deux 
 verifie(structureDuBanc() === $structureAPuisB && inscrites() === inscritesAttendues([A, B]), "B puis A : la même base qu'avec A et B ensemble");
 
 // --- Le retour arrière de la BD fait reculer la table des migrations avec elle ---
-installerAvecTableDesMigrations();
+reinstaller();
 publierMigrations([A => SQL[A], B => SQL[B]]);
 miseAJourParSsh();
 $dumps = glob(APPLI.'/backups/*/BD.sql');

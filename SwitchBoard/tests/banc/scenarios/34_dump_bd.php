@@ -127,7 +127,7 @@ verifie($apres === $avant, "chaque table revient à l'identique : création et s
 	.implode(', ', array_keys(array_diff_key($avant, $apres) + array_diff_key($apres, $avant) + array_filter($avant, fn($etat, $table) => ($apres[$table] ?? null) !== $etat, ARRAY_FILTER_USE_BOTH))).")");
 $sessionApres = $connexionDuGestionnaire->query('SELECT @@session.sql_mode, @@session.time_zone, @@session.foreign_key_checks, @@session.character_set_client')->fetch_row();
 verifie($sessionApres === $sessionAvant, "après la restauration, la connexion retrouve ses réglages (".implode(' | ', $sessionApres).")");
-verifie($gestionnaire->getDbVersion() !== false, "après la restauration, la connexion sert encore");
+verifie(is_array($gestionnaire->lireMigrationsAppliquees()), "après la restauration, la connexion sert encore");
 $ligne = $bd->query("SELECT texte_latin1, texte_utf8, octets, HEX(bits), moitie FROM bancdump_valeurs WHERE id = 1")->fetch_row();
 verifie($ligne === ['été à Québec — œuvre', '📞 garde 🌙 été', $tousLesOctets, '15', '-4611686018427387904'], "accents, emoji, octets et bits reviennent tels quels, et la colonne générée se recalcule");
 verifie($bd->query("SELECT texte_utf8 FROM bancdump_valeurs WHERE id = 2")->fetch_row()[0] === $piege, "le texte piégé revient tel quel");

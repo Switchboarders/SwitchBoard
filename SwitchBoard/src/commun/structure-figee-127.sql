@@ -1,7 +1,8 @@
 -- Structure figée de la BD de SwitchBoard à la version 127 (tâche 4.4). Aucune donnée.
 -- Relevée sur le serveur principal (voir tests/banc/structure/).
--- Une installation neuve part d'ici, puis reçoit les migrations de dbVersion.json au-dessus de la version 127.
--- Ce fichier ne change JAMAIS : un changement de structure s'ajoute comme migration (updatejson/).
+-- Une installation neuve part d'ici, puis reçoit la table migrations_appliquees et les migrations de updatejson/migrations/
+-- (voir DatabaseManager::createDatabase()). Les versions 128 et plus de dbVersion.json n'ont changé aucune structure.
+-- Ce fichier ne change JAMAIS : un changement de structure s'ajoute comme migration (updatejson/migrations/).
 
 CREATE TABLE `alertecomite` (
   `iduser` int(11) NOT NULL,
