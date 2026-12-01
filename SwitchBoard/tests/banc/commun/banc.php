@@ -139,9 +139,17 @@ function lignesCron(): array {
 	return array_values(array_map(fn($ligne) => preg_replace('/^(\S+\s+){5}/', '', $ligne), $lignes));
 }
 
+// Les rapports et les statistiques portent sur le mois dernier : ses dates changent chaque mois. Dans les références,
+// elles deviennent des repères, pour qu'une référence reste valable d'un mois à l'autre (et au changement d'année).
+function sansDatesDuMoisDernier(string $contenu, ?DateTimeImmutable $aujourdhui = null): string {
+	$debut = ($aujourdhui ?? new DateTimeImmutable())->modify('first day of last month');
+	return strtr($contenu, [$debut->format('Y-m-d') => '{DEBUT_MOIS_DERNIER}', $debut->format('Y-m-t') => '{FIN_MOIS_DERNIER}']);
+}
+
 // Compare ce courriel à sa référence dans reference/. lancer.sh --nouvelles-references remplace les
 // références par les résultats : à relire avant de les commiter, car elles deviennent la vérité.
 function comparerReference(string $nom, string $contenu): void {
+	$contenu = sansDatesDuMoisDernier($contenu);
 	$sortie = '/var/banc-sortie/reference';
 	@mkdir($sortie, 0755, true);
 	file_put_contents("$sortie/$nom", $contenu);

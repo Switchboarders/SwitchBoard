@@ -7,6 +7,12 @@ require_once '/banc/commun/banc.php';
 $maintenant = time();
 $quartEnCours = fn(string $nom, string $telephone) => ['nom' => $nom, 'description' => $telephone, 'debut' => $maintenant - 3600, 'fin' => $maintenant + 3600];
 
+// --- Les références ne dépendent pas du mois en cours ---
+verifie(sansDatesDuMoisDernier('du 2026-11-01 au 2026-11-30', new DateTimeImmutable('2026-12-01')) === 'du {DEBUT_MOIS_DERNIER} au {FIN_MOIS_DERNIER}'
+	&& sansDatesDuMoisDernier('du 2026-12-01 au 2026-12-31', new DateTimeImmutable('2027-01-31')) === 'du {DEBUT_MOIS_DERNIER} au {FIN_MOIS_DERNIER}'
+	&& sansDatesDuMoisDernier('du 2028-02-01 au 2028-02-29', new DateTimeImmutable('2028-03-31')) === 'du {DEBUT_MOIS_DERNIER} au {FIN_MOIS_DERNIER}',
+	"références : les dates du mois dernier deviennent des repères, au changement d'année et en février bissextile aussi");
+
 // --- Installation neuve et comités inventés ---
 $erreursSql = repartirAZero();
 $bd = connexionBD();
