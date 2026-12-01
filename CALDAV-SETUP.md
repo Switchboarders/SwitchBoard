@@ -112,9 +112,9 @@ n'y est pas encore livré.
 
 ### 8. Pour l'administrateur : mise à jour de la base de données
 
-La migration `caldavupgrade1.sql` ajoute trois colonnes à la table `userinfo` : `calendartype`
-(`secreturl` par défaut, donc aucun agenda existant ne change), `calendarusername` et
-`calendarpassword`. Elle est appliquée par la mise à jour automatique.
+La table `userinfo` a trois colonnes pour CalDAV : `calendartype` (`secreturl` par défaut, donc
+aucun agenda existant ne change), `calendarusername` et `calendarpassword`. Elles ont été ajoutées
+par la mise à jour automatique (version 37) et font partie de toute installation neuve.
 
 ---
 
@@ -211,6 +211,6 @@ there yet.
 
 ### 8. For administrators: database update
 
-The `caldavupgrade1.sql` migration adds three columns to the `userinfo` table: `calendartype`
-(`secreturl` by default, so existing calendars are unchanged), `calendarusername` and
-`calendarpassword`. The automatic update applies it.
+The `userinfo` table has three columns for CalDAV: `calendartype` (`secreturl` by default, so
+existing calendars are unchanged), `calendarusername` and `calendarpassword`. They were added by
+the automatic update (version 37) and are part of every new installation.

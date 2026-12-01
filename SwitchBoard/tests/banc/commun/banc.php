@@ -39,8 +39,8 @@ function connexionBD(): mysqli {
 	return new mysqli('db', 'banc', 'banc', 'switchboard');
 }
 
-// Une BD à la version actuelle, comme une installation neuve : le vrai constructeur de DatabaseManager crée la structure
-// figée (commun/structure-figee-*.sql) et la table migrations_appliquees, puis applique les migrations de
+// Une BD à la version actuelle, comme une installation neuve : le vrai constructeur de DatabaseManager crée les tables
+// du point de départ des migrations (commun/depart-migrations-par-nom.sql), puis applique les migrations de
 // updatejson/migrations/.
 // Retourne les erreurs de cette création : la liste doit rester vide.
 function installerBD(): array {

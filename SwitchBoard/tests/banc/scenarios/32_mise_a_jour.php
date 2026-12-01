@@ -436,10 +436,9 @@ ob_start();
 $bd = new DatabaseManager();
 ob_end_clean();
 verifie(connexionBD()->query("SHOW TABLES LIKE 'alertecomite'")->num_rows === 1, "installation neuve : la table des alertes existe");
-// La BD neuve a exactement la structure figée (tâche 4.4), plus la table des migrations : mêmes tables, même définition
-// de chacune. Les migrations par nom d'une installation neuve sont vérifiées par 32_migrations_par_nom.php.
-$figee = DatabaseManager::structureFigee();
-preg_match_all('/CREATE TABLE `([a-z_]+)`.*?;\s*$/ms', $figee['sql'], $definitions, PREG_SET_ORDER);
+// La BD neuve a exactement les tables du point de départ des migrations : mêmes tables, même définition de chacune.
+// Les migrations par nom d'une installation neuve sont vérifiées par 32_migrations_par_nom.php.
+preg_match_all('/CREATE TABLE `([a-z_]+)`.*?;\s*$/ms', DatabaseManager::structureDeDepart(), $definitions, PREG_SET_ORDER);
 $normaliser = fn(string $sql) => preg_replace('/\s+/', ' ', trim(preg_replace('/ AUTO_INCREMENT=\d+/', '', $sql), "; \n"));
 $ecarts = [];
 foreach ($definitions as [$texte, $table]) {
@@ -450,10 +449,11 @@ foreach ($definitions as [$texte, $table]) {
 }
 $tablesNeuves = array_column(connexionBD()->query('SHOW TABLES')->fetch_all(), 0);
 sort($tablesNeuves);
-$tablesAttendues = array_merge(array_column($definitions, 1), ['migrations_appliquees']);
+$tablesAttendues = array_column($definitions, 1);
 sort($tablesAttendues);
-verifie(count($definitions) === 9 && $tablesNeuves === $tablesAttendues, "installation neuve : les 9 tables de la structure figée et la table des migrations, ni plus ni moins (".implode(',', $tablesNeuves).")");
-verifie($ecarts === [], "installation neuve : chaque table a la définition de la structure figée (écarts : ".implode(',', $ecarts).")");
+verifie(count($definitions) === 10 && in_array('migrations_appliquees', $tablesAttendues, true) && $tablesNeuves === $tablesAttendues,
+	"installation neuve : les 10 tables du point de départ, dont celle des migrations, ni plus ni moins (".implode(',', $tablesNeuves).")");
+verifie($ecarts === [], "installation neuve : chaque table a la définition du point de départ (écarts : ".implode(',', $ecarts).")");
 
 oublierCopieInstallation();
 finDuScenario();

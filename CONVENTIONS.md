@@ -110,7 +110,6 @@ problèmes. Mais une panne qui dure ou un bogue de code ne doivent pas rester in
 - **Une migration appliquée ne se modifie jamais** (la mise à jour refuse un fichier dont l'empreinte a changé) : pour la
   corriger, on en ajoute une nouvelle.
 - Deux migrations écrites en même temps, dans deux branches, doivent pouvoir s'appliquer dans n'importe quel ordre.
-- `dbVersion.json` ne reçoit plus d'entrée : il ne sert qu'au passage des serveurs existants par la version « pont ».
 - **Renommer ou retirer une colonne prend deux versions** : la première cesse de l'utiliser, la seconde la retire.
 - La structure de départ du banc d'essai n'est jamais modifiée : on ajoute des migrations.
 

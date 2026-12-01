@@ -1163,30 +1163,25 @@ class DatabaseManager {
 	 	endif;
 	}
 	/**
-	 * Le fichier de la structure figée de la BD (commun/structure-figee-<version>.sql) : sa version, et son SQL.
-	 * Une installation neuve part de là (voir createDatabase()).
-	 * Le fichier ne change jamais : un changement de structure s'ajoute comme migration (updatejson/migrations/).
+	 * Le SQL du point de départ des migrations par nom (commun/depart-migrations-par-nom.sql) : toutes les tables d'une
+	 * installation neuve. Le fichier ne change pas : un changement de structure s'ajoute comme migration
+	 * (updatejson/migrations/).
 	 */
-	public static function structureFigee(): array {
-		$fichiers = glob(SRC_DIRECTORY.'commun/structure-figee-*.sql') ?: [];
-		if (count($fichiers) !== 1 || !preg_match('/structure-figee-(\d+)\.sql$/', $fichiers[0], $morceaux)) {
-			throw new RuntimeException("Structure figée de la BD introuvable ou ambiguë (un seul fichier commun/structure-figee-<version>.sql est attendu).");
+	public static function structureDeDepart(): string {
+		$sql = is_file(FICHIER_DEPART_MIGRATIONS) ? file_get_contents(FICHIER_DEPART_MIGRATIONS) : false;
+		if ($sql === false || trim($sql) === '') {
+			throw new RuntimeException("Le point de départ des migrations est introuvable ou vide (".FICHIER_DEPART_MIGRATIONS.").");
 		}
-		return ['version' => (int)$morceaux[1], 'sql' => (string)file_get_contents($fichiers[0])];
+		return $sql;
 	}
 	/**
-	 * Crée les tables d'une installation neuve, comme celles d'un serveur mis à jour : la structure figée, la table
-	 * migrations_appliquees (le même SQL que la version « pont » applique aux serveurs existants), puis toutes les
-	 * migrations de updatejson/migrations/, inscrites avec la version du code installé. Le code installé attend la BD de
-	 * sa propre version, et la mise à jour ne rattrape rien (le code est déjà à jour).
-	 *
-	 * Les entrées de dbVersion.json au-dessus de la structure figée n'ont pas de SQL (vérifié par le banc) : il n'y a
-	 * rien à en appliquer.
+	 * Crée les tables d'une installation neuve, comme celles d'un serveur mis à jour : le point de départ des migrations,
+	 * puis toutes les migrations de updatejson/migrations/, inscrites avec la version du code installé. Le code installé
+	 * attend la BD de sa propre version, et la mise à jour ne rattrape rien (le code est déjà à jour).
 	 * Une erreur n'est pas avalée : une installation à moitié créée doit se voir tout de suite.
 	 */
 	public function createDatabase(){
-		$this->executerInstructions(self::structureFigee()['sql']);
-		$this->executerInstructions((string)file_get_contents(FICHIER_TABLE_DES_MIGRATIONS));
+		$this->executerInstructions(self::structureDeDepart());
 		$versionCode = (string)(json_decode((string)file_get_contents(FICHIER_LOCAL_CODE_VERSION), true)['codeVersion'] ?? '');
 		foreach (Migrations::lireDossier(DOSSIER_UPDATEJSON.NOM_DOSSIER_MIGRATIONS) as $migration) {
 			$this->appliquerMigration($migration['nom'], $migration['sql'], $migration['empreinte'], $versionCode);

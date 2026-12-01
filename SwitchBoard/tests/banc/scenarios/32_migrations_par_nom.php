@@ -10,6 +10,8 @@ const A = '20261201-0900-banc-a.sql';
 const B = '20261202-0900-banc-b.sql';
 const PLUS_ANCIENNE = '20261130-0900-banc-plus-ancienne.sql';
 const QUI_ECHOUE = '20261203-0900-banc-qui-echoue.sql';
+// La migration du dépôt qui retire les restes de l'ancien système (Chantier Versions, tâche 2e)
+const RETRAIT_DB_VERSION = '20261201-1430-retrait-db-version.sql';
 const SQL = [
 	A => "CREATE TABLE banc_a (id int NOT NULL PRIMARY KEY) ENGINE=InnoDB;\n",
 	B => "CREATE TABLE banc_b (id int NOT NULL PRIMARY KEY, texte varchar(20) NOT NULL DEFAULT '') ENGINE=InnoDB;\n",
@@ -18,9 +20,6 @@ const SQL = [
 	QUI_ECHOUE => "CREATE TABLE banc_qui_echoue (id int) ENGINE=InnoDB;\nALTER TABLE banc_table_absente ADD COLUMN x int;\n",
 ];
 
-function creerTableDesMigrations(): void {
-	connexionBD()->query(file_get_contents(FICHIER_TABLE_DES_MIGRATIONS));
-}
 // La console d'administration, comme un admin la voit
 function console(): string {
 	connecterAuPortail('admin');
@@ -45,9 +44,10 @@ function oublierNouveauCode(): void {
 	@unlink(APPLI.'/src/marqueur-nouveau-code.txt');
 }
 
-// La table, triée par nom : nom => [empreinte, version_code]
+// Les migrations du banc inscrites dans la table (celles du dépôt sont laissées de côté), triées par nom :
+// nom => [empreinte, version_code]
 function inscrites(): array {
-	$lignes = connexionBD()->query('SELECT nom, empreinte, version_code FROM migrations_appliquees ORDER BY nom')->fetch_all(MYSQLI_ASSOC);
+	$lignes = connexionBD()->query("SELECT nom, empreinte, version_code FROM migrations_appliquees WHERE nom LIKE '%-banc-%' ORDER BY nom")->fetch_all(MYSQLI_ASSOC);
 	return array_combine(array_column($lignes, 'nom'), array_map(fn($ligne) => [$ligne['empreinte'], $ligne['version_code']], $lignes));
 }
 function inscritesAttendues(array $noms): array {
@@ -69,22 +69,23 @@ function structureDuBanc(): array {
 
 garderCopieInstallation();
 
-// --- Installation neuve : la structure figée, la table des migrations, puis les migrations du dépôt ---
-$figee = DatabaseManager::structureFigee();
-$entreesAvecSql = array_filter(json_decode(file_get_contents(DOSSIER_UPDATEJSON.NOM_FICHIER_DB_VERSION), true)['versions'],
-	fn(array $entree) => (int)$entree['noVersion'] > $figee['version'] && (isset($entree['file']) || trim((string)($entree['sql'] ?? '')) !== '')
-		&& ($entree['file'] ?? '') !== basename(FICHIER_TABLE_DES_MIGRATIONS));
-verifie($entreesAvecSql === [], "installation neuve : au-dessus de la structure figée {$figee['version']}, la seule entrée de dbVersion.json avec du SQL est le pont, que l'installation neuve applique elle-même");
+// --- Installation neuve : le point de départ, puis les migrations du dépôt ---
 $erreurs = installerBD();
 verifie($erreurs === [], "installation neuve : aucune erreur (".implode(' | ', $erreurs).")");
-preg_match_all('/CREATE TABLE `([a-z_]+)`/', $figee['sql'], $tablesFigees);
-$tablesAttendues = array_merge($tablesFigees[1], ['migrations_appliquees']);
+preg_match_all('/CREATE TABLE `([a-z_]+)`/', DatabaseManager::structureDeDepart(), $tablesDeDepart);
+$tablesAttendues = $tablesDeDepart[1];
 sort($tablesAttendues);
 $tablesNeuves = array_column(connexionBD()->query('SHOW TABLES')->fetch_all(), 0);
 sort($tablesNeuves);
-verifie($tablesNeuves === $tablesAttendues, "installation neuve : les tables de la structure figée et migrations_appliquees, ni plus ni moins (".implode(',', $tablesNeuves).")");
-verifie(connexionBD()->query("SELECT COUNT(*) FROM parameters WHERE paramname IN ('db version', 'date maj version')")->fetch_row()[0] == 0, "installation neuve : plus de ligne 'db version'");
-verifie(inscrites() === [], "installation neuve : le dépôt n'a encore aucune migration, rien n'est inscrit");
+verifie(in_array('migrations_appliquees', $tablesAttendues, true) && $tablesNeuves === $tablesAttendues,
+	"installation neuve : les tables du point de départ, dont migrations_appliquees, ni plus ni moins (".implode(',', $tablesNeuves).")");
+verifie(connexionBD()->query("SELECT COUNT(*) FROM parameters WHERE paramname IN ('db version', 'date maj version')")->fetch_row()[0] == 0, "installation neuve : pas de ligne 'db version'");
+$duDepot = Migrations::lireDossier(DOSSIER_UPDATEJSON.NOM_DOSSIER_MIGRATIONS);
+$versionInstallee = versionCode();
+$lignes = connexionBD()->query('SELECT nom, empreinte, version_code FROM migrations_appliquees ORDER BY nom')->fetch_all(MYSQLI_NUM);
+verifie($lignes === array_map(fn(array $migration) => [$migration['nom'], $migration['empreinte'], $versionInstallee], $duDepot),
+	"installation neuve : les migrations du dépôt (".count($duDepot).") sont inscrites avec leur empreinte et la version du code installé");
+verifie(inscrites() === [], "installation neuve : aucune migration du banc n'est inscrite");
 // Avec des migrations dans le dépôt : appliquées et inscrites avec la version du code installé
 $dossierDuDepot = DOSSIER_UPDATEJSON.NOM_DOSSIER_MIGRATIONS;
 file_put_contents("$dossierDuDepot/".B, SQL[B]);
@@ -93,13 +94,25 @@ $erreurs = installerBD();
 unlink("$dossierDuDepot/".A);
 unlink("$dossierDuDepot/".B);
 verifie($erreurs === [] && tablesDuBanc() === ['banc_a', 'banc_b'], "installation neuve avec migrations : elles sont appliquées (".implode(' | ', $erreurs).")");
-$versionInstallee = versionCode();
 verifie(inscrites() === [A => [hash('sha256', SQL[A]), $versionInstallee], B => [hash('sha256', SQL[B]), $versionInstallee]], "installation neuve avec migrations : inscrites avec la version du code installé ($versionInstallee)");
 $structureNeuveAvecAB = structureDuBanc();
 
 verifie(is_file(APPLI.'/src/updatejson/'.NOM_DOSSIER_MIGRATIONS.'/README.md'), "le dossier des migrations existe dans le dépôt, gardé par son README");
 $fichiersDuDepot = Migrations::lireDossier(APPLI.'/src/updatejson/'.NOM_DOSSIER_MIGRATIONS);
 verifie(array_filter(array_column($fichiersDuDepot, 'nom'), fn($nom) => !preg_match(Migrations::MOTIF_NOM, $nom)) === [], "les migrations du dépôt sont bien nommées");
+
+// --- Un serveur passé par la version « pont » (v140) : il a encore les lignes 'db version' et 'date maj version', et
+// sa table des migrations ne connaît pas celle qui les retire. Elle s'applique à la mise à jour suivante ---
+reinstaller();
+connexionBD()->query("DELETE FROM migrations_appliquees WHERE nom = '".RETRAIT_DB_VERSION."'");
+connexionBD()->query("INSERT INTO parameters (paramname, paramvalue) VALUES ('db version', '140'), ('date maj version', '2026-11-28 19:38:00')");
+publierMigrations([]);
+$maj = miseAJourParSsh();
+verifie($maj['code'] === 0 && nouveauCodeEnPlace(), "après le pont : la mise à jour réussit (".$maj['sortie'].")");
+verifie(connexionBD()->query("SELECT COUNT(*) FROM parameters WHERE paramname IN ('db version', 'date maj version')")->fetch_row()[0] == 0,
+	"après le pont : les lignes 'db version' et 'date maj version' sont retirées");
+verifie(connexionBD()->query("SELECT COUNT(*) FROM migrations_appliquees WHERE nom = '".RETRAIT_DB_VERSION."'")->fetch_row()[0] == 1,
+	"après le pont : la migration qui les retire est inscrite");
 
 // --- Deux migrations : appliquées dans l'ordre, inscrites avec leur empreinte et la version du code ---
 reinstaller();
@@ -196,14 +209,15 @@ verifie(count($dumps) === 1, "retour arrière : la BD d'avant les migrations est
 (new DatabaseManager())->restoreDatabase($dumps[0]);
 verifie(inscrites() === [] && tablesDuBanc() === [], "retour arrière : les migrations ne sont plus inscrites, et leurs tables sont parties");
 $console = console();
-verifie(str_contains($console, 'dernière migration de la BD : aucune | migrations en attente : 2'), "retour arrière : la console voit deux migrations en attente");
+verifie(str_contains($console, 'migrations en attente : 2'), "retour arrière : la console voit deux migrations en attente");
 oublierNouveauCode();
 $maj = miseAJourParSsh();
 verifie($maj['code'] === 0 && inscrites() === inscritesAttendues([A, B]), "retour arrière, relance : les migrations s'appliquent de nouveau (".$maj['sortie'].")");
 // Un dump d'avant la table elle-même : elle part avec les autres tables qu'il ne connaît pas
+$tableDesMigrations = connexionBD()->query('SHOW CREATE TABLE migrations_appliquees')->fetch_row()[1];
 connexionBD()->query('DROP TABLE migrations_appliquees');
 (new DatabaseManager())->backupDatabase('/tmp/banc-sans-table.sql');
-creerTableDesMigrations();
+connexionBD()->query($tableDesMigrations);
 (new DatabaseManager())->restoreDatabase('/tmp/banc-sans-table.sql');
 verifie(connexionBD()->query("SHOW TABLES LIKE 'migrations_appliquees'")->num_rows === 0, "dump d'avant la table : la table est retirée");
 unlink('/tmp/banc-sans-table.sql');

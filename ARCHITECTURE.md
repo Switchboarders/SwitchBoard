@@ -13,13 +13,13 @@ SwitchBoard/src/
   genstatistics.php, genstatsLAA.php, gendidcostreport.php, mailcanary.php, checkinfra.php        entrées cron
   miseajour.php, updatemanager.php, reencryptsecrets.php   mise à jour et outils en ligne de commande
   commun/       l'amorce (lesconstantes.php), les fonctions partagées (authhelpers, oauthcourriel, surveillance,
-                certificatssbchat, statsreportrenderer) et la structure figée de la BD : aucune classe
+                certificatssbchat, statsreportrenderer) et le point de départ des migrations de la BD : aucune classe
   modules/      toutes les classes, une par fichier, chargées seules : agenda/ chat/ donnees/ portail/ rapports/ systeme/ telephonie/
   portail/      les pages web : Webpage, AdminPanel, UserAccess, TokenAccess, puis pages/utilisateur/, pages/admin/ et
                 pages/jeton/ (chaque page avec ses feuilles de style et ses scripts)
   languages/    traductions gettext (fr_CA, en_US)
   utils/        sauvegarde (jobBackup.php), retour arrière (jobRestore.php), dépôt GitHub, verrou exclusif
-  updatejson/   codeVersion.json, les migrations de la BD (migrations/), et dbVersion.json (ancien système, figé)
+  updatejson/   codeVersion.json et les migrations de la BD (migrations/)
 SwitchBoard/tests/      les tests (run_tests.sh) et le banc d'essai (banc/)
 Docker/                 l'installation Docker (serveur principal)
 ```
@@ -71,14 +71,14 @@ l'extérieur (`echo`, `$_GET`, `$_POST`) ; le SQL reste dans `DatabaseManager`.
 
 ## La base de données
 
-Neuf tables, plus `migrations_appliquees`. Chaque changement de structure est un fichier de `updatejson/migrations/`, nommé
+Dix tables, dont `migrations_appliquees`. Chaque changement de structure est un fichier de `updatejson/migrations/`, nommé
 `AAAAMMJJ-HHMM-description.sql` ; la table `migrations_appliquees` retient ceux qui sont appliqués (nom, empreinte, version
 du code). La mise à jour applique, dans l'ordre des noms, chaque fichier absent de la table (`modules/systeme/Migrations.php`,
-`MiseAJour.php`). Une installation neuve part de la **structure figée** `commun/structure-figee-<version>.sql` (jamais
-modifiée), puis reçoit la table et toutes les migrations. Une migration est compatible avec l'ancien code (un retour arrière
+`MiseAJour.php`). Une installation neuve part du **point de départ des migrations** `commun/depart-migrations-par-nom.sql`
+(toutes les tables, jamais modifié), puis reçoit toutes les migrations. Une migration est compatible avec l'ancien code (un retour arrière
 ne touche pas la BD) et n'ajoute que des colonnes avec un `DEFAULT`. Seul le code a un numéro de version (`codeVersion.json`).
-L'ancien système (`dbVersion.json` et la ligne `db version`) ne sert plus qu'au passage des serveurs existants, par la version
-« pont » (`ReadmeMajAuto.md`). Les structures réelles des deux serveurs sont dans `tests/banc/structure/`.
+L'ancien système (`dbVersion.json` et la ligne `db version`) est retiré depuis le passage aux migrations par nom
+(`ReadmeMajAuto.md`). Les structures réelles des deux serveurs sont dans `tests/banc/structure/`.
 
 ## Les passages automatiques
 

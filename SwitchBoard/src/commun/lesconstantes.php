@@ -74,18 +74,15 @@ define('REPOSITORY_NAME', "SwitchBoard");
 // UpdateManager::resolveRef()) : la branche principale du dépôt public
 define('BRANCHE_POUR_MAJ', "main");
 
-// Noms de fichiers JSON version
-define('NOM_FICHIER_DB_VERSION', "dbVersion.json");
-
 // Les migrations de la BD par nom (voir modules/systeme/Migrations.php), dans updatejson/
 define('NOM_DOSSIER_MIGRATIONS', "migrations");
 
 // Dossier pour les fichiers updatejson
 define('DOSSIER_UPDATEJSON', BASE_DIRECTORY."src/updatejson/");
 
-// La table qui retient les migrations appliquées : créée par la version « pont » sur les serveurs existants, et par
-// l'installation neuve (DatabaseManager::createDatabase())
-define('FICHIER_TABLE_DES_MIGRATIONS', DOSSIER_UPDATEJSON."migrationsappliquees1.sql");
+// Le point de départ des migrations par nom : toutes les tables d'une installation neuve, avant les fichiers de
+// migrations/ (voir DatabaseManager::createDatabase())
+define('FICHIER_DEPART_MIGRATIONS', SRC_DIRECTORY."commun/depart-migrations-par-nom.sql");
 
 // Chemins vers fichiers distants dans le repository GitHub
 define('NOM_FICHIER_CODE_VERSION', "codeVersion.json");

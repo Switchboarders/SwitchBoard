@@ -56,10 +56,12 @@ function publierBranche(string $sha): void {
 	exec('chown www-data:www-data '.ETAT_BANC.'/github/branche.json');
 }
 
-// Remplace les migrations de la nouvelle version par ces fichiers (nom => SQL)
+// Remplace les migrations du banc de la nouvelle version par ces fichiers (nom => SQL). Celles du dépôt restent, comme
+// dans une vraie version suivante : un serveur les a déjà, et elles ne doivent pas lui paraître disparues.
 function remplacerMigrations(string $racine, array $fichiers): void {
 	$dossier = "$racine/SwitchBoard/src/updatejson/".NOM_DOSSIER_MIGRATIONS;
-	array_map('unlink', glob("$dossier/*.sql"));
+	$duDepot = array_map('basename', glob(COPIE_SRC.'/updatejson/'.NOM_DOSSIER_MIGRATIONS.'/*.sql'));
+	array_map('unlink', array_filter(glob("$dossier/*.sql"), fn(string $fichier) => !in_array(basename($fichier), $duDepot, true)));
 	foreach ($fichiers as $nom => $sql) {
 		file_put_contents("$dossier/$nom", $sql);
 	}

@@ -129,8 +129,9 @@ migration appliquée : son nom, l'empreinte SHA-256 de son contenu, la version d
 - La console d'administration affiche la dernière migration de la BD, le nombre de migrations en attente, et les
   écarts s'il y en a.
 
-**Installation neuve :** la BD part de la structure figée (`src/commun/structure-figee-*.sql`), puis reçoit la table
-`migrations_appliquees` et toutes les migrations de `migrations/`, inscrites avec la version du code installé.
+**Installation neuve :** la BD part du point de départ des migrations (`src/commun/depart-migrations-par-nom.sql`, toutes
+les tables, dont `migrations_appliquees`), puis reçoit toutes les migrations de `migrations/`, inscrites avec la version
+du code installé.
 
 # Le numéro de version:
 
@@ -140,19 +141,22 @@ console compare le numéro du code installé à celui de GitHub (en mode `SB_UPD
 
 # Le passage aux migrations par nom (version « pont »):
 
-Avant le pont, la BD avait un compteur (`db version`, dans la table `parameters`) et chaque version ajoutait une entrée
-numérotée à `src/updatejson/dbVersion.json`. Le pont fait passer un serveur de l'ancien système au nouveau :
+Jusqu'à la v139, la BD avait un compteur (`db version`, dans la table `parameters`) et chaque version ajoutait une
+entrée numérotée à `src/updatejson/dbVersion.json`. Le passage s'est fait en deux versions :
 
-- Sur un serveur existant, c'est **l'ancien moteur**, celui du code installé, qui fait la mise à jour : il ne connaît
-  que `dbVersion.json`. Le pont en est donc la **dernière entrée**, avec le fichier `migrationsappliquees1.sql`, qui crée
-  la table `migrations_appliquees`, vide. L'ancien moteur l'applique comme n'importe quelle entrée, puis installe le
-  nouveau code. Les migrations par nom livrées avec le pont attendent la mise à jour suivante.
-- Ensuite, le nouveau moteur ne lit plus jamais `dbVersion.json` ni la ligne `db version`.
-- **`dbVersion.json` ne reçoit plus aucune entrée après le pont.** Il reste en place, avec la ligne `db version`,
-  jusqu'au nettoyage qui suit (une version à part, une fois le pont installé sur tous les serveurs) : un serveur en
-  retard passe encore par le pont avec son ancien moteur, et un retour arrière du code seul vers d'avant le pont
-  fonctionne.
-- Un serveur doit être à la dernière version d'avant le pont avant de le recevoir.
+- **La version « pont » (v140)** : appliquée par l'ancien moteur, elle a créé la table `migrations_appliquees`, vide,
+  puis installé le nouveau moteur.
+- **Le nettoyage (la version suivante)** : `dbVersion.json` et les anciens fichiers SQL numérotés sont retirés du dépôt,
+  et une installation neuve part du point de départ des migrations. Sa migration
+  `20261201-1430-retrait-db-version.sql` retire les lignes `db version` et `date maj version` des serveurs.
+
+Conséquences :
+
+- **Un serveur doit être en v140 au moins** avant de recevoir une version plus récente : un serveur plus ancien n'a ni
+  la table `migrations_appliquees` ni le moteur qui la lit, et sa mise à jour s'arrête. Il faut alors l'amener en v140
+  à la main (le commit `e13c975` du dépôt).
+- **Le retour arrière du code seul vers une version d'avant la v140 n'est plus possible** : l'ancien code a besoin de
+  la ligne `db version`, qui n'existe plus. Le retour arrière avec la BD (`jobRestore.php --avec-bd`) reste possible.
 
 ## <span id="anchor-17"></span>Notes :
 

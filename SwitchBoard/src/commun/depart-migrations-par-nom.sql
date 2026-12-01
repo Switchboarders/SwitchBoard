@@ -1,8 +1,9 @@
--- Structure figée de la BD de SwitchBoard à la version 127 (tâche 4.4). Aucune donnée.
--- Relevée sur le serveur principal (voir tests/banc/structure/).
--- Une installation neuve part d'ici, puis reçoit la table migrations_appliquees et les migrations de updatejson/migrations/
--- (voir DatabaseManager::createDatabase()). Les versions 128 et plus de dbVersion.json n'ont changé aucune structure.
--- Ce fichier ne change JAMAIS : un changement de structure s'ajoute comme migration (updatejson/migrations/).
+-- Point de départ des migrations par nom (Chantier Versions, tâche 2e) : toutes les tables de la BD de SwitchBoard, sans
+-- aucune donnée. Une installation neuve part d'ici, puis applique les migrations de updatejson/migrations/ (voir
+-- DatabaseManager::createDatabase()). Les serveurs existants ont déjà ces tables : ils ne lisent jamais ce fichier.
+-- Relevé sur le serveur principal (voir tests/banc/structure/), plus la table migrations_appliquees, créée sur les
+-- serveurs par la version « pont » (v140).
+-- Ce fichier ne change pas : un changement de structure s'ajoute comme migration (updatejson/migrations/).
 
 CREATE TABLE `alertecomite` (
   `iduser` int(11) NOT NULL,
@@ -94,3 +95,11 @@ CREATE TABLE `usertokenaccess` (
   `expiration` datetime DEFAULT NULL,
   PRIMARY KEY (`iduser`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+CREATE TABLE `migrations_appliquees` (
+  `nom` varchar(190) NOT NULL,
+  `empreinte` char(64) NOT NULL DEFAULT '',
+  `version_code` varchar(20) NOT NULL DEFAULT '',
+  `date_application` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`nom`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin;
