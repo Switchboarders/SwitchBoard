@@ -28,6 +28,7 @@ installations en double). Celui qui prend la main ajoute une ligne ici, dans un 
 Le code est en **v142**, sur `main` du dépôt public, et les deux serveurs aussi. L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
 La BD n'a plus de numéro de version : ses changements sont des migrations par nom (`ReadmeMajAuto.md`, « Les migrations de la BD »). **Un serveur doit être en
 v140 au moins** pour recevoir une version plus récente.
+**Chantier en cours : « Chantier Versions »** (plusieurs développeurs sans conflit de numéros ni de migrations). Les étapes 1 et 2 sont faites (v140, v141) ; reste l'étape 3 (version par release). Tout est décrit dans `CHANTIER-VERSIONS.md` (but, décisions, tâches, journal) ; le fonctionnement visé pour les développeurs est dans `GUIDE-DEVELOPPEUR.md`.
 Dernier état connu des serveurs :
 - **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v142 installée le 2026-12-01** par un mainteneur (console : dernière migration
   `20261201-1430-retrait-db-version.sql`, aucune en attente ; aucune erreur PHP). Les crons appellent le PHP par son chemin complet : ils marchent sans changement.
@@ -136,7 +137,7 @@ archive. Ordre à suivre, chaque étape faite avant la suivante :
 - Pas de rustine sur du vieux code : si une correction touche du code mal fichu, on le réécrit proprement, avec les mêmes façons de faire partout.
   Pas de gros chantier de normalisation sans en parler d'abord. Un test par bogue corrigé.
 - Aucun secret dans le dépôt, les journaux ou les messages : un mot de passe API voip.ms apparaît dans l'URL des appels ; ne jamais afficher une URL
-  d'appel, masquer les numéros de téléphone dans tout ce qu'on cite. Aucun nom de personne ni de serveur réel dans un guide suivi par Git.
+  d'appel, masquer les numéros de téléphone dans tout ce qu'on cite. Aucun nom de famille, adresse ni nom de serveur réel dans un guide suivi par Git (les prénoms des mainteneurs sont permis).
 - **Une version fusionnée dans `main` fait apparaître la bannière de mise à jour sur les serveurs**, et n'importe quel admin peut cliquer.
   Ne fusionner que si on est prêt à l'installer (et pas pendant une minute 0 : le cron de sonnerie bloque la mise à jour).
 
