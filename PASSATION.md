@@ -21,16 +21,17 @@ installations en double). Celui qui prend la main ajoute une ligne ici, dans un 
 | 2026-11-13 | v139 publiée : relier un site Web à un comité (code de jumelage), comité sans voip.ms |
 | 2026-11-28 | « Chantier Versions », étapes 1 et 2 : v140, la version « pont » vers les migrations par nom. Installée sur les 2 serveurs (le pilote passé en v139 juste avant) |
 | 2026-12-01 | Chantier Versions, nettoyage d'après le pont : v141. Installée sur les 2 serveurs, sans erreur. Reste l'étape 3 (versions par release) |
+| 2026-12-01 | v142 : `gendidcostreport.php --user=` traite un seul comité. Installée sur les 2 serveurs |
 
 ## Où on en est (2026-12-01)
 
-Le code est en **v141**, sur `main` du dépôt public, et les deux serveurs aussi. L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
+Le code est en **v142**, sur `main` du dépôt public, et les deux serveurs aussi. L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
 La BD n'a plus de numéro de version : ses changements sont des migrations par nom (`ReadmeMajAuto.md`, « Les migrations de la BD »). **Un serveur doit être en
 v140 au moins** pour recevoir une version plus récente.
 Dernier état connu des serveurs :
-- **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v141 installée le 2026-12-01** par un mainteneur (console : dernière migration
+- **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v142 installée le 2026-12-01** par un mainteneur (console : dernière migration
   `20261201-1430-retrait-db-version.sql`, aucune en attente ; aucune erreur PHP). Les crons appellent le PHP par son chemin complet : ils marchent sans changement.
-- **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v141 installée le 2026-12-01** par un mainteneur (même console ; `docker logs` sans erreur ;
+- **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v142 installée le 2026-12-01** par un mainteneur (même console ; `docker logs` sans erreur ;
   le passage suivant du cron de sonnerie traite les 15 comités sans échec). Premier vrai changement de garde en v141 le 2026-12-01 en soirée : 17 appels à voip.ms, aucun échec (lent : 280 s au lieu de 15 s, voip.ms répondait mal ce soir-là).
   Au 2026-11-13 : son dossier `Docker/` était encore un clone de l'ancien dépôt (voir l'étape 10 ci-dessous), pas de `BD.sql` à sa racine.
 - Un troisième serveur, jamais mis à jour depuis son installation, doit disparaître : **ne pas y lancer de mise à jour** (il n'est pas passé par la v140).
@@ -42,7 +43,7 @@ Dernier état connu des serveurs :
   DID le 2026-12-01 à 7 h 13, adresse présente, refusé deux fois. Cause non vérifiée : peut-être une limite d'envoi de Microsoft quand les deux scripts de
   rapports (lancés à la même minute) envoient beaucoup de courriels d'un coup. À surveiller au prochain 1er du mois.
 
-Toutes les versions jusqu'à la v141 sont installées sur les deux serveurs. Ce qu'on vérifie après chacune, s'il reste à le faire :
+Toutes les versions jusqu'à la v142 sont installées sur les deux serveurs. Ce qu'on vérifie après chacune, s'il reste à le faire :
 
 | Version | Contenu | À vérifier après l'installation |
 |---|---|---|
@@ -63,6 +64,7 @@ Toutes les versions jusqu'à la v141 sont installées sur les deux serveurs. Ce 
 | 139 | **Relier un site Web à un comité** : la page SwitchBoard Chat d'un comité a une section « Sites Web reliés » (code de jumelage à coller dans WP Chat, valide 30 minutes ; retrait). Un comité qui n'utilise que le clavardage Web n'a plus besoin de compte voip.ms (les trois champs vides) | La page SwitchBoard Chat d'un comité s'ouvre, avec la section « Sites Web reliés » ; les crons tournent |
 | 140 | **Version « pont »** (Chantier Versions, étapes 1 et 2) : appliquée par l'ancien moteur, elle crée la table `migrations_appliquees` et installe le nouveau moteur de mise à jour (migrations par nom, mode `SB_UPDATE_BRANCH` qui compare les commits). Voir `ReadmeMajAuto.md` | Fait : console « dernière migration de la BD : aucune, en attente : 0 » sur les 2 serveurs ; un vrai changement de garde bien passé sur le principal |
 | 141 | **Nettoyage d'après le pont** : l'ancien système (`dbVersion.json`, anciens SQL numérotés, structure figée 127) est retiré ; une installation neuve part de `commun/depart-migrations-par-nom.sql`. Première migration en fichier : elle retire les lignes `db version` et `date maj version`. **Plus de retour arrière du code seul vers une version d'avant la v140** (avec la BD : possible) | Fait : console « dernière migration : 20261201-1430-retrait-db-version.sql, en attente : 0 » sur les 2 serveurs ; un vrai changement de garde bien passé sur le principal |
+| 142 | **`gendidcostreport.php --user=<comité>` ne traite que ce comité** (il traitait aussi tous les comités abonnés : lancé à la main le 2026-12-01 pour renvoyer un rapport raté, il l'a renvoyé à tous). Le cron mensuel, sans `--user=`, ne change pas | Fait : console « code 142 » sur les 2 serveurs |
 
 Un point à connaître : la v130 déplace les fichiers. L'installation par le moteur de mise à jour remplace `src/` d'un bloc, donc rien
 de l'ancienne disposition ne reste. Si un navigateur garde une ancienne feuille de style en cache, un rechargement complet règle l'affaire.
