@@ -18,23 +18,31 @@ installations en double). Celui qui prend la main ajoute une ligne ici, dans un 
 | 2026-11-12 | Préparation de la publication du code : v137 (la mise à jour suit `main`, sans jeton GitHub). Voir « Passage au dépôt public » |
 | 2026-11-12 | **Code publié** : dépôt public `Switchboarders/SwitchBoard`, branche `main`, v137. L'ancien dépôt privé est devenu `SwitchBoard-archive` (privé, figé, avec ses issues). Les 2 serveurs en v137. Personne n'a la main |
 | 2026-11-13 | v138 publiée : la sauvegarde de la BD n'utilise plus `ifsnop/mysqldump-php` (GPL-3.0). Les 2 serveurs en v137 : **la v138 reste à installer**. Personne n'a la main |
+| 2026-11-13 | v139 publiée : relier un site Web à un comité (code de jumelage), comité sans voip.ms |
+| 2026-11-28 | « Chantier Versions », étapes 1 et 2 : v140, la version « pont » vers les migrations par nom. Installée sur les 2 serveurs (le pilote passé en v139 juste avant) |
+| 2026-12-01 | Chantier Versions, nettoyage d'après le pont : v141. Installée sur les 2 serveurs, sans erreur. Reste l'étape 3 (versions par release) |
 
-## Où on en est (2026-11-13)
+## Où on en est (2026-12-01)
 
-Le code est en **v138**, sur `main` du dépôt public (les serveurs sont en v137). L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
+Le code est en **v141**, sur `main` du dépôt public, et les deux serveurs aussi. L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
+La BD n'a plus de numéro de version : ses changements sont des migrations par nom (`ReadmeMajAuto.md`, « Les migrations de la BD »). **Un serveur doit être en
+v140 au moins** pour recevoir une version plus récente.
 Dernier état connu des serveurs :
-- **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v137 installée le 2026-11-12** par un mainteneur. Les crons appellent le PHP par son chemin
-  complet : ils marchent sans changement.
-- **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v137 installée le 2026-11-12** par un mainteneur. Vu après l'installation : le cron de sonnerie
-  traite les 15 comités sans échec ; après la publication, la vérification de mise à jour lit le dépôt public (« disponible sur GitHub : 137 », son jeton est
-  accepté). Un vrai changement de garde en v135 a été observé le 2026-11-12 à 13 h (21 appels à voip.ms, aucun échec). Son dossier `Docker/` est encore un clone
-  de l'ancien dépôt (voir l'étape 10 ci-dessous). Pas de `BD.sql` à sa racine.
-- **Incident en cours, hors du code** : depuis 12 h 50 le 2026-11-12, le serveur principal n'atteint plus `outlook.office.com` ni `smtp.office365.com` (IPv4 ;
-  `login.microsoftonline.com` répond). Les comités dont l'agenda est chez Microsoft tournent sur l'agenda en cache : la garde change aux heures prévues, mais une
-  modification faite dans leur agenda après la panne n'est pas vue. Les courriels sortants (alertes, rapports) échouent. À voir avec l'hébergeur ; à régler avant le
-  1er décembre (rapports mensuels).
+- **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v141 installée le 2026-12-01** par un mainteneur (console : dernière migration
+  `20261201-1430-retrait-db-version.sql`, aucune en attente ; aucune erreur PHP). Les crons appellent le PHP par son chemin complet : ils marchent sans changement.
+- **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v141 installée le 2026-12-01** par un mainteneur (même console ; `docker logs` sans erreur ;
+  le passage suivant du cron de sonnerie traite les 15 comités sans échec). Premier vrai changement de garde en v141 le 2026-12-01 en soirée : 17 appels à voip.ms, aucun échec (lent : 280 s au lieu de 15 s, voip.ms répondait mal ce soir-là).
+  Au 2026-11-13 : son dossier `Docker/` était encore un clone de l'ancien dépôt (voir l'étape 10 ci-dessous), pas de `BD.sql` à sa racine.
+- Un troisième serveur, jamais mis à jour depuis son installation, doit disparaître : **ne pas y lancer de mise à jour** (il n'est pas passé par la v140).
+- **Incident du 2026-11-12, hors du code, terminé** : le serveur principal n'atteignait plus `outlook.office.com` ni `smtp.office365.com`
+  depuis 12 h 50 (heure de l'Est) ; les agendas chez Microsoft tournaient sur leur cache et les courriels sortants échouaient. C'était la panne mondiale de
+  Microsoft 365 (impact principal du 2026-11-12, 16 h 20 UTC, au 2026-11-13, 16 h 10 UTC). Les rapports mensuels du 1er décembre sont partis, sauf un
+  (voir ci-dessous).
+- **Envois ratés isolés** (`logs/courriellog.txt` du serveur principal) : un « Rapport d'erreur » le 2026-11-17 et le 2026-11-23, et un rapport des coûts par
+  DID le 2026-12-01 à 7 h 13, adresse présente, refusé deux fois. Cause non vérifiée : peut-être une limite d'envoi de Microsoft quand les deux scripts de
+  rapports (lancés à la même minute) envoient beaucoup de courriels d'un coup. À surveiller au prochain 1er du mois.
 
-Toutes les versions jusqu'à la v137 sont installées sur les deux serveurs ; **la v138 reste à installer**, pilote d'abord. Ce qu'on vérifie après chacune, s'il reste à le faire :
+Toutes les versions jusqu'à la v141 sont installées sur les deux serveurs. Ce qu'on vérifie après chacune, s'il reste à le faire :
 
 | Version | Contenu | À vérifier après l'installation |
 |---|---|---|
@@ -52,6 +60,9 @@ Toutes les versions jusqu'à la v137 sont installées sur les deux serveurs ; **
 | 136 | **« Envoyer ce rapport par courriel »** (« Mes statistiques », et le rapport d'un comité dans la console) devient un bouton POST avec jeton, suivi d'une redirection : c'était le dernier GET qui agissait, oublié en v132. Les commentaires disent maintenant les bons numéros d'issues (#77 : redirection ; #78 : « Forcer » par comité) | Ouvrir « Mes statistiques » : mêmes rapports, même aspect ; envoyer un rapport : « Courriel envoyé » s'affiche une fois, F5 ne renvoie rien ; dans la console, pour un comité membre d'un compte principal, le courriel ne contient que son DID |
 | 137 | **Préparation du dépôt public.** La mise à jour suit la branche `main` et marche sans jeton GitHub ; un jeton refusé (révoqué, expiré) est ignoré : la demande se refait sans lui, et la console le dit. `up.sh`, `up.ps1` et `prepare_switchboard.sh` installent sans jeton depuis le dépôt public. `SECURITY.md` (signalement privé), `CONTRIBUTING.md`, `AUTHORS.md` ; données de test sans numéro ni adresse réels | La console montre « disponible sur GitHub » avec un numéro (sinon, la raison s'affiche) ; avec un jeton révoqué : « GitHub refuse le jeton configuré », et la vérification se fait quand même |
 | 138 | **La sauvegarde de la BD n'utilise plus `ifsnop/mysqldump-php`** (GPL-3.0, qui ne s'accorde pas avec la licence) : la classe `DumpBD` (mysqli seulement) écrit le même `BD.sql`, lu dans une seule transaction, en utf8mb4 (rien ne change pour les tables actuelles, toutes en latin1). Elle refuse une base qui contient une vue ou un déclencheur. Nouveau zip de dépendances `precompileddependenciesv2.0.4.zip`, sans ce paquet : **la mise à jour remplace `vendor/`** (l'ancien est gardé dans `backups/<date>/vendor`). Le retour arrière vers une sauvegarde sans `vendor/` dont le zip diffère refait `vendor/` depuis ce zip (sinon, le code d'avant la v138 n'aurait plus de quoi sauvegarder la BD). L'extension `pdo_mysql` n'est plus exigée. **Mises à jour de sécurité** dans le même zip : `phpoffice/phpspreadsheet` 2.4.7 → 2.4.9 (3 failles, dans la lecture de fichiers et le chargement d'images externes, que SwitchBoard n'utilise pas ; le .xlsx produit est identique) et `symfony/http-client` 7.2.2 → 7.4.23 (2 failles, dans deux classes que SwitchBoard n'utilise pas ; la branche 7.2 n'est plus suivie). `composer.json` fixe la plateforme à PHP 8.3 : une mise à jour des dépendances ne peut plus exiger un PHP plus récent | Après l'installation : la console montre encore « disponible sur GitHub » (le client HTTP de la mise à jour a changé) ; `backups/<date>/vendor` existe ; les crons tournent ; lancer `php src/utils/jobBackup.php` (sous Docker : `docker exec -u www-data -w <racine> <conteneur php> php src/utils/jobBackup.php`) : son `BD.sql` commence par « Sauvegarde de la base de données de SwitchBoard », finit par « -- Dump completed » et a une ligne `DROP TABLE IF EXISTS` par table ; le rapport de comparaison des coûts se télécharge en Excel |
+| 139 | **Relier un site Web à un comité** : la page SwitchBoard Chat d'un comité a une section « Sites Web reliés » (code de jumelage à coller dans WP Chat, valide 30 minutes ; retrait). Un comité qui n'utilise que le clavardage Web n'a plus besoin de compte voip.ms (les trois champs vides) | La page SwitchBoard Chat d'un comité s'ouvre, avec la section « Sites Web reliés » ; les crons tournent |
+| 140 | **Version « pont »** (Chantier Versions, étapes 1 et 2) : appliquée par l'ancien moteur, elle crée la table `migrations_appliquees` et installe le nouveau moteur de mise à jour (migrations par nom, mode `SB_UPDATE_BRANCH` qui compare les commits). Voir `ReadmeMajAuto.md` | Fait : console « dernière migration de la BD : aucune, en attente : 0 » sur les 2 serveurs ; un vrai changement de garde bien passé sur le principal |
+| 141 | **Nettoyage d'après le pont** : l'ancien système (`dbVersion.json`, anciens SQL numérotés, structure figée 127) est retiré ; une installation neuve part de `commun/depart-migrations-par-nom.sql`. Première migration en fichier : elle retire les lignes `db version` et `date maj version`. **Plus de retour arrière du code seul vers une version d'avant la v140** (avec la BD : possible) | Fait : console « dernière migration : 20261201-1430-retrait-db-version.sql, en attente : 0 » sur les 2 serveurs ; un vrai changement de garde bien passé sur le principal |
 
 Un point à connaître : la v130 déplace les fichiers. L'installation par le moteur de mise à jour remplace `src/` d'un bloc, donc rien
 de l'ancienne disposition ne reste. Si un navigateur garde une ancienne feuille de style en cache, un rechargement complet règle l'affaire.
@@ -61,7 +72,7 @@ licence demande en principe l'accord de chaque titulaire de droits : le courriel
 deux autres contributeurs n'ont pas été contactés. Si l'un d'eux s'y oppose, `git revert` de la fusion remet l'ancienne licence ; les copies déjà obtenues gardent leurs conditions (c'est dit dans le README).
 
 **Restent sans date** : la liste complète, relevée à la revue de fin en reprenant le plan point par point, est à la fin de `archives/REFONTE-2026-11.md`
-(dans le code, sur les serveurs, les vérifications réelles, ce qui revient aux mainteneurs). Les plus proches : installer la v138 (pilote d'abord) ; retirer du pilote le vieux
+(dans le code, sur les serveurs, les vérifications réelles, ce qui revient aux mainteneurs). Les plus proches : retirer du pilote le vieux
 `BD.sql` s'il existe ; relire les rapports du 1er décembre ; fermer, dans l'archive, les issues #28, #55, #68, #72, #77 et #78 (réglées dans le code).
 
 ## Passage au dépôt public
