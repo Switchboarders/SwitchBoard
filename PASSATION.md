@@ -39,9 +39,11 @@ Dernier état connu des serveurs :
   depuis 12 h 50 (heure de l'Est) ; les agendas chez Microsoft tournaient sur leur cache et les courriels sortants échouaient. C'était la panne mondiale de
   Microsoft 365 (impact principal du 2026-11-12, 16 h 20 UTC, au 2026-11-13, 16 h 10 UTC). Les rapports mensuels du 1er décembre sont partis, sauf un
   (voir ci-dessous).
-- **Envois ratés isolés** (`logs/courriellog.txt` du serveur principal) : un « Rapport d'erreur » le 2026-11-17 et le 2026-11-23, et un rapport des coûts par
-  DID le 2026-12-01 à 7 h 13, adresse présente, refusé deux fois. Cause non vérifiée : peut-être une limite d'envoi de Microsoft quand les deux scripts de
-  rapports (lancés à la même minute) envoient beaucoup de courriels d'un coup. À surveiller au prochain 1er du mois.
+- **Envois ratés depuis** (`logs/courriellog.txt` du serveur principal) : aucune panne, des **adresses vides** (le journal écrit alors
+  `envoi impossible à «  »`, guillemets vides). Le rapport des coûts par DID d'un compte principal, le 2026-12-01 : son adresse de rapports était
+  vide ; remplie, puis rapport renvoyé. Deux « Rapport d'erreur » le 2026-11-17 et le 2026-11-23 : alertes au compte n° 46, sans adresse,
+  qui ne sont parties nulle part (on ne sait plus ce qu'elles signalaient : les journaux sont raccourcis). **À décider entre mainteneurs** : ce compte
+  semble un compte de test, abonné seulement à la mise à jour de SBChat ; lui faut-il une adresse ?
 
 Toutes les versions jusqu'à la v142 sont installées sur les deux serveurs. Ce qu'on vérifie après chacune, s'il reste à le faire :
 
