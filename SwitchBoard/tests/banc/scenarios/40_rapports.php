@@ -6,12 +6,12 @@ require_once '/banc/commun/banc.php';
 
 const PERIODE = '--start=2026-10-01 --end=2026-10-31';
 
-// Lance le script comme la ligne de cron, avec des dates fixes, et retourne ['destinataire' => courriel]
-function courrielsDuScript(string $script): array {
+// Lance le script comme la ligne de cron, avec des dates fixes (et $options en plus), et retourne ['destinataire' => courriel]
+function courrielsDuScript(string $script, string $options = ''): array {
 	foreach (glob(ETAT_BANC.'/courriel-*.eml') as $ancien) {
 		unlink($ancien);
 	}
-	$commande = '/usr/local/bin/php -q '.APPLI."/src/$script ".PERIODE;
+	$commande = '/usr/local/bin/php -q '.APPLI."/src/$script ".PERIODE.($options !== '' ? " $options" : '');
 	exec('su -s /bin/sh www-data -c '.escapeshellarg($commande).' 2>&1', $sortie, $code);
 	verifie($code === 0, "$script : sort sans erreur");
 	verifie(!preg_match('/Fatal error|Uncaught/', implode("\n", $sortie)), "$script : aucune erreur fatale");
@@ -48,6 +48,12 @@ verifie(!str_contains($couts['membre1@banc.test'] ?? 'x', '5145550103') && !str_
 // --- Statistiques de la ligne provinciale ---
 $provinciale = courrielsDuScript('genstatsLAA.php');
 comparerReference('provinciale.eml', $provinciale['provincial@banc.test'] ?? '');
+
+// --- --user= : un seul comité, pour renvoyer le rapport qui n'est pas parti (le rapport des coûts le renvoyait à tous) ---
+foreach (['genstatistics.php', 'gendidcostreport.php'] as $script) {
+	$unSeul = courrielsDuScript($script, '--user=membre2');
+	verifie(array_keys($unSeul) === ['membre2@banc.test'], "$script --user=membre2 : un seul courriel, au comité demandé (".implode(', ', array_keys($unSeul)).")");
+}
 verifie(str_contains($provinciale['provincial@banc.test'] ?? '', 'région 87') && str_contains($provinciale['provincial@banc.test'] ?? '', 'région 88'), "ligne provinciale : les appels sont répartis par région");
 verifie(str_contains($provinciale['provincial@banc.test'] ?? '', 'région 5145550199'), "ligne provinciale : un numéro hors des listes reste affiché");
 

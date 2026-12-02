@@ -85,7 +85,14 @@ else:
 		$iduser = intval($row['iduser']);
 		$username = $databasemanager->getuserbyid($iduser)['username'];
 		echo "username de la BD= $username\n";
-		if ( (isset($userAtraiter) && ($username === $userAtraiter)) || ($row['sendstats'] == 1) ):
+		//Si --user= a été passé, on traite seulement ce comité (peu importe son sendstats),
+		//au lieu du traitement normal de tous les comités abonnés au service de statistiques.
+		if (isset($userAtraiter)):
+			$doitTraiterCeComite = ($username === $userAtraiter);
+		else:
+			$doitTraiterCeComite = ($row['sendstats'] == 1);
+		endif;
+		if ($doitTraiterCeComite):
 			$logmanager->writelinetolog(_("Traitement du compte voip : ").strval($counter));
 			$logmanager->incrementtab();
 			$logmanager->writelinetolog("iduser=".$iduser);
