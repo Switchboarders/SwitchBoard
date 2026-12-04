@@ -262,6 +262,30 @@ impossible à « » »). Une adresse vide peut être normale : donc un simple ra
 compte dans le portail, un avertissement quand le compte est abonné aux rapports (`sendstats`) et que ce champ est vide.
 Page pas encore regardée. Un test au banc.
 
+**Noté (Pierre, 2026-12-03) : bogue du rapport des coûts par DID, une recharge PayPal comptée comme un coût.**
+`CoutsDid::buildReport()` (`src/modules/rapports/CoutsDid.php`, étape 3 du calcul) n'ignore que les recharges de type
+`CC` ; une recharge de type `PAYPAL` tombe dans les « frais non attribuables », et `abs()` en fait un coût positif.
+Effet vu dans un rapport du 2026-12-01 à un comité local : 30 $ de trop (49.07 $ au lieu d'environ 19.07 $). Touche tout
+compte qui recharge par PayPal. Avant de corriger : voir de vraies transactions voip.ms (types et signes des montants)
+pour choisir entre une liste des types de paiement à ignorer et le signe du montant (plus solide si voip.ms le donne de
+façon fiable). Un test au banc. Pas de danger pour la sonnerie : un faux chiffre dans un courriel.
+Les comptes « comité membre » sont sans doute touchés aussi : leur rapport ne montre que leur part des frais partagés
+du compte principal (24.38 $ pour un comité dont les vrais coûts étaient d'environ 1.44 $, le 2026-12-01), sans le
+détail. **Confirmé le 2026-12-04** (page admin « Consulter ou envoyer les statistiques de l'utilisateur », qui montre tout le
+compte sans rien envoyer) : sur le compte principal, deux transactions `CREDIT - other` (107.01 $ et 63.47 $, soldes des
+anciens comptes voip.ms de deux comités, versés au compte principal à leur transfert) sont comptées comme frais
+partagés : 170.64 $ répartis sur 7 DID, 24.38 $ chacun, alors que les vrais frais partagés n'étaient que 0.16 $ (appels
+non identifiables). Donc **tout crédit** est touché, pas seulement PayPal : `CC`, `PAYPAL`, `CREDIT`… Un crédit ou un
+transfert de solde n'est jamais un coût mensuel (Pierre).
+
+**Second défaut probable, même fonction** : un frais lié à un DID n'est imputé à ce DID que si le type de transaction
+**se termine** par son numéro (`$didTxnSuffixPattern`). Un frais de transfert de numéro, de type
+`OTHERCHARGE:LNP<numéro> LNP Resubmitted`, ne se termine pas par le numéro : il va dans les frais partagés, et chaque
+DID du compte paie une part du transfert d'un autre. Déduit de l'affichage d'un rapport (formaté « type - description »),
+pas vérifié avec de vraies données. **Remis à plus tard (Pierre, 2026-12-04)** : frais rares (transfert d'un numéro),
+et les imputer au bon DID demande une nouvelle ligne « Autres frais du DID » (courriel, page admin, CSV, traductions).
+Le premier défaut (crédits) est corrigé à part, branche `couts-did-credits` (v143).
+
 ## Décisions à prendre (tâche 0)
 
 1. ~~Format du nom des fichiers de migration~~ **Décidé** : `AAAAMMJJ-HHMM-description.sql`
@@ -342,4 +366,4 @@ a été discutée et tranchée (décision 9).
 | 2026-12-01 | 2e | Principal en v141 : passage du cron de sonnerie de 19 h 40 normal (15 comités traités, 0 échec, aucun changement donc 0 appel à voip.ms). Un vrai changement de garde reste à observer. |
 | 2026-12-01 | 2e | **Premier vrai changement de garde en v141** sur le principal, en soirée : 15 comités, 17 appels à voip.ms, 0 échec ; lent (280 s) parce que voip.ms répondait mal (délais dépassés et erreur 522 vus vers 20 h 10 par le rapport des coûts). La tâche 2e est close. |
 | 2026-12-01 | hors chantier | v142 (`408dabe`, `gendidcostreport.php --user=` traite un seul comité) fusionnée et installée sur le pilote puis le principal : console « code 142, GitHub 142 ». |
-| 2026-12-02 | 3 | Carl averti (par Pierre) : ne publier aucune release GitHub avant la fin de l'étape 3, car une release publiée devient aussitôt ce que les serveurs installent. Étape 3 en attente : un chantier « statistiques » passe avant. |
+| 2026-12-02 | 3 | Carl averti (par Pierre) : ne publier aucune release GitHub avant la fin de l'étape 3, car une release publiée devient aussitôt ce que les serveurs installent. Un chantier « statistiques » devait passer avant l'étape 3 ; décidé par Pierre le 2026-12-03 : **l'étape 3 se fait d'abord**. |

@@ -39,6 +39,9 @@ return [
 			['type' => 'DID5145550102', 'description' => 'Location', 'ammount' => '-0.8500'],
 			['type' => 'DID5145550103', 'description' => 'Location', 'ammount' => '-0.8500'],
 			['type' => 'FAX', 'description' => 'Frais du compte', 'ammount' => '-1.0000'],
+			// Des crédits (positifs) : jamais des coûts, les rapports ne doivent pas changer à cause d'eux
+			['type' => 'CREDIT', 'description' => 'other', 'ammount' => '107.0100'],
+			['type' => 'PAYPAL', 'description' => 'Paypal Payment', 'ammount' => '30.0000'],
 		],
 	],
 	'banc-laa' => [

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Lance tous les tests (surveillance dead-man's-switch, verrou des crons, reprise voip.ms, liste
-# conservée du groupe de sonnerie, repères de l'agenda, rapport de coûts d'un comité, téléchargement des agendas, agenda illisible,
+# conservée du groupe de sonnerie, repères de l'agenda, rapport de coûts d'un comité, crédits exclus des coûts par DID, téléchargement des agendas, agenda illisible,
 # numéro lu dans l'agenda, rappels SMS et chat). Pas de framework (aucun n'existe dans ce dépôt) - orchestration
 # simple en bash, cohérente avec le reste de l'outillage du projet.
 set -e
@@ -61,6 +61,12 @@ fi
 echo ""
 echo "=== rapportcomite_test.php ==="
 if ! php rapportcomite_test.php; then
+	STATUT=1
+fi
+
+echo ""
+echo "=== coutsdid_test.php ==="
+if ! php coutsdid_test.php; then
 	STATUT=1
 fi
 

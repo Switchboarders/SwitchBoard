@@ -43,6 +43,8 @@ foreach (['autonome', 'region', 'membre1', 'membre2'] as $comite) {
 verifie(str_contains($couts['region@banc.test'] ?? '', '5145550102') && str_contains($couts['region@banc.test'] ?? '', '5145550103') && str_contains($couts['region@banc.test'] ?? '', '142.2500'),
 	"coûts : le compte principal voit tous les DID et le solde");
 verifie(str_contains($couts['membre1@banc.test'] ?? '', '5145550102'), "coûts : le comité membre voit son DID");
+verifie(!str_contains($couts['region@banc.test'] ?? 'CREDIT', 'CREDIT') && !str_contains($couts['region@banc.test'] ?? 'PAYPAL', 'PAYPAL'),
+	"coûts : les crédits du compte principal (CREDIT, PAYPAL) ne sont pas comptés comme des frais");
 verifie(!str_contains($couts['membre1@banc.test'] ?? 'x', '5145550103') && !str_contains($couts['membre1@banc.test'] ?? 'x', '142.2500'), "coûts : le comité membre ne voit ni l'autre DID ni le solde");
 
 // --- Statistiques de la ligne provinciale ---

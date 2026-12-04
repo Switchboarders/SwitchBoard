@@ -151,11 +151,17 @@ class CoutsDid{
 		$otherAccountFeesTotal = 0.0;
 		foreach ($this->transactionRows as $txn):
 			$type = $txn['type'] ?? '';
-			$amount = abs((float)($txn['ammount'] ?? 0));
-			if ($type === 'CC'):
-				//Recharge par carte de crédit : pas un coût, on l'ignore ici.
+			//voip.ms donne un frais en négatif et un crédit en positif (vérifié dans le portail le
+			//2026-12-04 : frais mensuels de DID à -1.10, transferts de solde « CREDIT » positifs).
+			//Un crédit (recharge par carte ou PayPal, solde d'un ancien compte versé au compte
+			//principal, etc.) n'est jamais un coût : on l'ignore, quel que soit son type.
+			//Limite connue : un remboursement de frais, positif lui aussi, est ignoré au lieu de
+			//réduire le coût.
+			$montant = (float)($txn['ammount'] ?? 0);
+			if ($montant >= 0):
 				continue;
 			endif;
+			$amount = -$montant;
 			if (preg_match($this->didTxnSuffixPattern, $type, $matches)):
 				$did = $this->normalizeDid($matches[1]);
 				if (!isset($perDid[$did])):
