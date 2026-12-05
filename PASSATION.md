@@ -22,17 +22,18 @@ installations en double). Celui qui prend la main ajoute une ligne ici, dans un 
 | 2026-11-28 | « Chantier Versions », étapes 1 et 2 : v140, la version « pont » vers les migrations par nom. Installée sur les 2 serveurs (le pilote passé en v139 juste avant) |
 | 2026-12-01 | Chantier Versions, nettoyage d'après le pont : v141. Installée sur les 2 serveurs, sans erreur. Reste l'étape 3 (versions par release) |
 | 2026-12-01 | v142 : `gendidcostreport.php --user=` traite un seul comité. Installée sur les 2 serveurs |
+| 2026-12-04 | v143 : rapport des coûts par DID, un crédit n'est jamais un coût. Installée sur les 2 serveurs ; rapport de novembre renvoyé aux 9 comptes touchés |
 
-## Où on en est (2026-12-01)
+## Où on en est (2026-12-04)
 
-Le code est en **v142**, sur `main` du dépôt public, et les deux serveurs aussi. L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
+Le code est en **v143**, sur `main` du dépôt public, et les deux serveurs aussi. L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
 La BD n'a plus de numéro de version : ses changements sont des migrations par nom (`ReadmeMajAuto.md`, « Les migrations de la BD »). **Un serveur doit être en
 v140 au moins** pour recevoir une version plus récente.
 **Chantier en cours : « Chantier Versions »** (plusieurs développeurs sans conflit de numéros ni de migrations). Les étapes 1 et 2 sont faites (v140, v141) ; reste l'étape 3 (version par release). Tout est décrit dans `CHANTIER-VERSIONS.md` (but, décisions, tâches, journal) ; le fonctionnement visé pour les développeurs est dans `GUIDE-DEVELOPPEUR.md`.
 Dernier état connu des serveurs :
-- **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v142 installée le 2026-12-01** par un mainteneur (console : dernière migration
+- **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v143 installée le 2026-12-04** par un mainteneur (console : dernière migration
   `20261201-1430-retrait-db-version.sql`, aucune en attente ; aucune erreur PHP). Les crons appellent le PHP par son chemin complet : ils marchent sans changement.
-- **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v142 installée le 2026-12-01** par un mainteneur (même console ; `docker logs` sans erreur ;
+- **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v143 installée le 2026-12-04** par un mainteneur (v142 le 2026-12-01 : même console ; `docker logs` sans erreur ;
   le passage suivant du cron de sonnerie traite les 15 comités sans échec). Premier vrai changement de garde en v141 le 2026-12-01 en soirée : 17 appels à voip.ms, aucun échec (lent : 280 s au lieu de 15 s, voip.ms répondait mal ce soir-là).
   Au 2026-11-13 : son dossier `Docker/` était encore un clone de l'ancien dépôt (voir l'étape 10 ci-dessous), pas de `BD.sql` à sa racine.
 - Un troisième serveur, jamais mis à jour depuis son installation, doit disparaître : **ne pas y lancer de mise à jour** (il n'est pas passé par la v140).
@@ -45,8 +46,13 @@ Dernier état connu des serveurs :
   vide ; remplie, puis rapport renvoyé. Deux « Rapport d'erreur » le 2026-11-17 et le 2026-11-23 : alertes au compte n° 46, sans adresse,
   qui ne sont parties nulle part (on ne sait plus ce qu'elles signalaient : les journaux sont raccourcis). **À décider entre mainteneurs** : ce compte
   semble un compte de test, abonné seulement à la mise à jour de SBChat ; lui faut-il une adresse ?
+- **Rapport des coûts par DID faux depuis sa création (juillet 2026), corrigé en v143** : tout crédit autre qu'une recharge par carte (PayPal, solde
+  d'un ancien compte versé au compte principal) était compté comme un frais partagé entre les DID. En novembre : 24.38 $ de trop par DID sur un compte
+  principal de 7 DID (181.83 $ au lieu de 11.35 $), 30 $ de trop pour un comité autonome. Le 2026-12-04 : un mot d'excuse envoyé aux comptes touchés,
+  puis leur rapport de novembre renvoyé avec `--user=` (9 comptes, reçus). Les mois d'août à octobre n'ont pas été revérifiés. Un comité encore autonome
+  doit passer au compte principal : surveiller son rapport du mois du transfert (la sortie de son solde serait comptée comme un frais, à vérifier).
 
-Toutes les versions jusqu'à la v142 sont installées sur les deux serveurs. Ce qu'on vérifie après chacune, s'il reste à le faire :
+Toutes les versions jusqu'à la v143 sont installées sur les deux serveurs. Ce qu'on vérifie après chacune, s'il reste à le faire :
 
 | Version | Contenu | À vérifier après l'installation |
 |---|---|---|
@@ -68,6 +74,7 @@ Toutes les versions jusqu'à la v142 sont installées sur les deux serveurs. Ce 
 | 140 | **Version « pont »** (Chantier Versions, étapes 1 et 2) : appliquée par l'ancien moteur, elle crée la table `migrations_appliquees` et installe le nouveau moteur de mise à jour (migrations par nom, mode `SB_UPDATE_BRANCH` qui compare les commits). Voir `ReadmeMajAuto.md` | Fait : console « dernière migration de la BD : aucune, en attente : 0 » sur les 2 serveurs ; un vrai changement de garde bien passé sur le principal |
 | 141 | **Nettoyage d'après le pont** : l'ancien système (`dbVersion.json`, anciens SQL numérotés, structure figée 127) est retiré ; une installation neuve part de `commun/depart-migrations-par-nom.sql`. Première migration en fichier : elle retire les lignes `db version` et `date maj version`. **Plus de retour arrière du code seul vers une version d'avant la v140** (avec la BD : possible) | Fait : console « dernière migration : 20261201-1430-retrait-db-version.sql, en attente : 0 » sur les 2 serveurs ; un vrai changement de garde bien passé sur le principal |
 | 142 | **`gendidcostreport.php --user=<comité>` ne traite que ce comité** (il traitait aussi tous les comités abonnés : lancé à la main le 2026-12-01 pour renvoyer un rapport raté, il l'a renvoyé à tous). Le cron mensuel, sans `--user=`, ne change pas | Fait : console « code 142 » sur les 2 serveurs |
+| 143 | **Rapport des coûts par DID : un crédit n'est jamais un coût** (seuls les montants négatifs de voip.ms comptent ; avant, tout crédit autre que `CC` devenait un frais partagé) | Fait : installée sur les 2 serveurs ; rapport de novembre d'un compte principal vérifié (11.35 $), renvoyé aux 9 comptes touchés |
 
 Un point à connaître : la v130 déplace les fichiers. L'installation par le moteur de mise à jour remplace `src/` d'un bloc, donc rien
 de l'ancienne disposition ne reste. Si un navigateur garde une ancienne feuille de style en cache, un rechargement complet règle l'affaire.
