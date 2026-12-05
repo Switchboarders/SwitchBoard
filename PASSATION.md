@@ -24,17 +24,17 @@ installations en double). Celui qui prend la main ajoute une ligne ici, dans un 
 | 2026-12-01 | v142 : `gendidcostreport.php --user=` traite un seul comité. Installée sur les 2 serveurs |
 | 2026-12-04 | v143 : rapport des coûts par DID, un crédit n'est jamais un coût. Installée sur les 2 serveurs ; rapport de novembre renvoyé aux 9 comptes touchés |
 | 2026-12-04 | v144 : version par release (Chantier Versions, étape 3). Installée sur les 2 serveurs ; **première release publiée, `v144`** : les serveurs suivent maintenant la dernière release, plus `main` |
+| 2026-12-04 | v145 : la mise à jour ne fait jamais reculer un serveur. Première version livrée par une release (`v145`), installée sur les 2 serveurs |
 
 ## Où on en est (2026-12-04)
 
-Le code est en **v144**, sur `main` du dépôt public et dans la release `v144`, et les deux serveurs aussi. **Depuis le 2026-12-04, les serveurs suivent la dernière release publiée** : une fusion dans `main` ne les atteint plus (`ReadmeMajAuto.md`, « Les releases »). L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
+Le code est en **v145**, sur `main` du dépôt public et dans la release `v145`, et les deux serveurs aussi. **Depuis le 2026-12-04, les serveurs suivent la dernière release publiée** : une fusion dans `main` ne les atteint plus (`ReadmeMajAuto.md`, « Les releases »). L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
 La BD n'a plus de numéro de version : ses changements sont des migrations par nom (`ReadmeMajAuto.md`, « Les migrations de la BD »). **Un serveur doit être en
 v140 au moins** pour recevoir une version plus récente.
 **Chantier en cours : « Chantier Versions »** (plusieurs développeurs sans conflit de numéros ni de migrations). Les étapes 1 à 3 sont faites (v140, v141, v144) ; restent les essais réels des releases sur l'env de test et la fin du chantier. Tout est décrit dans `CHANTIER-VERSIONS.md` (but, décisions, tâches, journal) ; le fonctionnement visé pour les développeurs est dans `GUIDE-DEVELOPPEUR.md`.
 Dernier état connu des serveurs :
-- **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v144 installée le 2026-12-04** par un mainteneur (console : « Version 144 : à jour »,
-  encore après la publication de la release `v144`). Les crons appellent le PHP par son chemin complet : ils marchent sans changement.
-- **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v144 installée le 2026-12-04** par un mainteneur (premier clic tombé à la minute 0 : refusé par le verrou de la sonnerie, sans rien changer, comme prévu ;
+- **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v145 installée le 2026-12-04** par un mainteneur, par la release `v145` (console : « Version 145 : à jour »). Les crons appellent le PHP par son chemin complet : ils marchent sans changement.
+- **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v145 installée le 2026-12-04** par la release `v145` (v144 le même soir : premier clic tombé à la minute 0 : refusé par le verrou de la sonnerie, sans rien changer, comme prévu ;
   console « Version 144 : à jour », encore après la publication de la release ; `docker logs` sans erreur ;
   le passage suivant du cron de sonnerie traite les 15 comités sans échec). Premier vrai changement de garde en v141 le 2026-12-01 en soirée : 17 appels à voip.ms, aucun échec (lent : 280 s au lieu de 15 s, voip.ms répondait mal ce soir-là).
   Au 2026-11-13 : son dossier `Docker/` était encore un clone de l'ancien dépôt (voir l'étape 10 ci-dessous), pas de `BD.sql` à sa racine.
@@ -54,7 +54,7 @@ Dernier état connu des serveurs :
   puis leur rapport de novembre renvoyé avec `--user=` (9 comptes, reçus). Les mois d'août à octobre n'ont pas été revérifiés. Un comité encore autonome
   doit passer au compte principal : surveiller son rapport du mois du transfert (la sortie de son solde serait comptée comme un frais, à vérifier).
 
-Toutes les versions jusqu'à la v144 sont installées sur les deux serveurs. Ce qu'on vérifie après chacune, s'il reste à le faire :
+Toutes les versions jusqu'à la v145 sont installées sur les deux serveurs. Ce qu'on vérifie après chacune, s'il reste à le faire :
 
 | Version | Contenu | À vérifier après l'installation |
 |---|---|---|
@@ -78,7 +78,7 @@ Toutes les versions jusqu'à la v144 sont installées sur les deux serveurs. Ce 
 | 142 | **`gendidcostreport.php --user=<comité>` ne traite que ce comité** (il traitait aussi tous les comités abonnés : lancé à la main le 2026-12-01 pour renvoyer un rapport raté, il l'a renvoyé à tous). Le cron mensuel, sans `--user=`, ne change pas | Fait : console « code 142 » sur les 2 serveurs |
 | 143 | **Rapport des coûts par DID : un crédit n'est jamais un coût** (seuls les montants négatifs de voip.ms comptent ; avant, tout crédit autre que `CC` devenait un frais partagé) | Fait : installée sur les 2 serveurs ; rapport de novembre d'un compte principal vérifié (11.35 $), renvoyé aux 9 comptes touchés |
 | 144 | **Version par release** (Chantier Versions, étape 3) : les serveurs suivront la dernière release publiée (repli sur `main` tant qu'aucune n'existe) ; si GitHub ne peut pas dire quelle est la dernière release, rien n'est installé (avant : repli sur `main`) ; console allégée (« Version N : à jour », détails seulement en cas d'écart) ; guides du flux de publication | Fait : essayée sur l'env de test (branche), installée sur les 2 serveurs (« Version 144 : à jour »), release `v144` publiée sur le même commit (aucune bannière ensuite) |
-| 145 | **La mise à jour ne fait jamais reculer un serveur** : la bannière n'apparaît que pour un numéro plus grand, le moteur (bouton et SSH) refuse un recul, la console le signale (une release supprimée ne fait plus offrir la précédente) | Première version livrée par une release : à installer sur les 2 serveurs |
+| 145 | **La mise à jour ne fait jamais reculer un serveur** : la bannière n'apparaît que pour un numéro plus grand, le moteur (bouton et SSH) refuse un recul, la console le signale (une release supprimée ne fait plus offrir la précédente) | Fait : première version livrée par une release. `main` en 145 sans release : aucune bannière sur les 2 serveurs (preuve qu'ils suivent la release) ; release `v145` publiée, installée sur les 2 serveurs (« Version 145 : à jour », `docker logs` vide) |
 
 Un point à connaître : la v130 déplace les fichiers. L'installation par le moteur de mise à jour remplace `src/` d'un bloc, donc rien
 de l'ancienne disposition ne reste. Si un navigateur garde une ancienne feuille de style en cache, un rechargement complet règle l'affaire.
