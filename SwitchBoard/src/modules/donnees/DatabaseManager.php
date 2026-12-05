@@ -53,19 +53,6 @@ class DatabaseManager {
 		return array_column($lignes, 'empreinte', 'nom');
 	}
 
-	/**
-	 * La dernière migration appliquée, pour la console : la plus récente par sa date d'application (une migration
-	 * plus ancienne par son nom peut arriver après une plus récente).
-	 *
-	 * @return ?array{nom:string, version_code:string, date_application:string} Null si aucune n'est appliquée.
-	 * @throws RuntimeException Si la table migrations_appliquees n'existe pas.
-	 */
-	public function derniereMigrationAppliquee(): ?array {
-		$this->exigerTableDesMigrations();
-		$requete = 'SELECT nom, version_code, date_application FROM migrations_appliquees ORDER BY date_application DESC, nom DESC LIMIT 1';
-		return $this->conn->query($requete)->fetch_assoc();
-	}
-
 	private function exigerTableDesMigrations(): void {
 		if ($this->conn->query("SHOW TABLES LIKE 'migrations_appliquees'")->num_rows === 0) {
 			throw new RuntimeException(_("La table migrations_appliquees est absente : la base de données n'est pas encore passée par la version qui la crée."));

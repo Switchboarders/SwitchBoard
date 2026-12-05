@@ -108,6 +108,10 @@ verifie(glob(APPLI.'/backups/*/src') === [], "archive d'une autre version : aucu
 $publierRelease(SHA_DE_L_ARCHIVE);
 cliquerMettreAJour();
 verifierInstallee("archive de la bonne version");
+connecterAuPortail('admin');
+$console = requetePortail(PORTAIL.'?page=adminpanel')['page'];
+verifie(str_contains($console, 'Version '.VERSION_NEUVE.' : à jour') && !str_contains($console, 'version disponible') && !str_contains($console, 'migrations en attente'),
+	"après l'installation : la console ne dit qu'une chose, « Version ".VERSION_NEUVE." : à jour »");
 
 // --- GitHub ne peut pas dire quelle est la dernière release : jamais de repli sur la branche, qui peut contenir du
 // code fusionné mais pas encore publié. Ici la branche a une nouvelle version : l'ancien code l'installait. ---
@@ -397,7 +401,7 @@ file_put_contents(APPLI.'/config/config.php', preg_replace('/^<\?php/', '<'."?ph
 @unlink(ETAT_BANC.'/github-jetons.txt');
 connecterAuPortail('admin');
 $console = requetePortail(PORTAIL.'?page=adminpanel')['page'];
-verifie(str_contains($console, 'update_choice') && str_contains($console, 'disponible sur GitHub : '.VERSION_NEUVE), "jeton révoqué : la console voit la nouvelle version, demandée sans jeton");
+verifie(str_contains($console, 'update_choice') && str_contains($console, 'version disponible : '.VERSION_NEUVE), "jeton révoqué : la console voit la nouvelle version, demandée sans jeton");
 verifie(str_contains($console, 'GitHub refuse le jeton configuré') && !str_contains($console, 'Vérification des mises à jour impossible'), "jeton révoqué : la console dit de retirer ou remplacer le jeton");
 verifie(!str_contains($console, 'jeton-revoque-banc'), "jeton révoqué : le jeton n'est pas affiché");
 $ssh = miseAJourParSsh();

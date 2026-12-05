@@ -126,9 +126,10 @@ verifie(nouveauCodeEnPlace(), "deux migrations : le nouveau code est en place");
 $structureAPuisB = structureDuBanc();
 verifie($structureAPuisB === $structureNeuveAvecAB, "deux migrations : la même structure qu'une installation neuve qui les a");
 
-// La console montre où en est la BD
+// La console ne parle des migrations que s'il y a un écart : ici, aucun
 $console = console();
-verifie(str_contains($console, 'dernière migration de la BD : '.B.' | migrations en attente : 0'), "console : la dernière migration et aucune en attente");
+verifie(preg_match('/Version (installée : )?\d+/', $console) === 1 && !preg_match('/migrations (en attente|inconnues du code|modifiées après application|de la BD illisibles)/', $console),
+	"console : la version, et rien à signaler sur les migrations");
 
 // Rien de neuf : déjà à jour, et rien n'est rejoué
 oublierNouveauCode();
@@ -152,7 +153,8 @@ verifie($maj['code'] !== 0 && str_contains($maj['sortie'], 'modifiées depuis le
 verifie(inscrites() === inscritesAttendues([A, B, PLUS_ANCIENNE]) && !in_array('banc_qui_echoue', tablesDuBanc(), true), "modifiée : aucune migration n'est appliquée");
 verifie(!nouveauCodeEnPlace() && glob(APPLI.'/backups/*') === $sauvegardes, "modifiée : ni code remplacé ni sauvegarde");
 $console = console();
-verifie(str_contains($console, 'dernière migration de la BD : '), "modifiée : la console s'affiche encore");
+// La migration retouchée n'est que dans la version publiée : le code installé a la bonne, la console n'a pas d'écart à montrer
+verifie(preg_match('/Version (installée : )?\d+/', $console) === 1, "modifiée : la console s'affiche encore");
 
 // --- Un .sql mal nommé : refusé ---
 publierMigrations([A => SQL[A], B => SQL[B], PLUS_ANCIENNE => SQL[PLUS_ANCIENNE], 'Banc mal nommé.sql' => "SELECT 1;\n"]);
@@ -189,7 +191,7 @@ $maj = miseAJourParSsh();
 verifie($maj['code'] === 0 && nouveauCodeEnPlace(), "en trop : la mise à jour réussit (".$maj['sortie'].")");
 verifie(str_contains($maj['sortie'], 'ne connaît pas (20200101-0000-banc-disparue.sql)'), "en trop : elle prévient");
 $console = console();
-verifie(str_contains($console, 'migrations inconnues du code : 1'), "en trop : la console le montre");
+verifie(str_contains($console, 'migrations inconnues du code : 20200101-0000-banc-disparue.sql'), "en trop : la console la nomme");
 
 // --- La même base, quel que soit l'ordre d'arrivée de deux branches ---
 reinstaller();
@@ -209,7 +211,7 @@ verifie(count($dumps) === 1, "retour arrière : la BD d'avant les migrations est
 (new DatabaseManager())->restoreDatabase($dumps[0]);
 verifie(inscrites() === [] && tablesDuBanc() === [], "retour arrière : les migrations ne sont plus inscrites, et leurs tables sont parties");
 $console = console();
-verifie(str_contains($console, 'migrations en attente : 2'), "retour arrière : la console voit deux migrations en attente");
+verifie(str_contains($console, 'migrations en attente : '.A.', '.B), "retour arrière : la console nomme les deux migrations en attente");
 oublierNouveauCode();
 $maj = miseAJourParSsh();
 verifie($maj['code'] === 0 && inscrites() === inscritesAttendues([A, B]), "retour arrière, relance : les migrations s'appliquent de nouveau (".$maj['sortie'].")");

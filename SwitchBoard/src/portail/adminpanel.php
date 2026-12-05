@@ -58,29 +58,8 @@ class AdminPanel{
 		$myUpdateManager = new UpdateManager();
 		$nouvelleVersionDisponible = $myUpdateManager->checkNewVersionAvailable();
 
-		// Ce qui détermine l'état des mises à jour, visible sans aller lire un fichier JSON sur le serveur ni une table :
-		// sans lui, impossible de comprendre « aucune mise à jour détectée » ou un échec de migration.
-		echo "<div class='updatemessage'>"
-			.htmlspecialchars(sprintf(
-				_("Version du code installée : %s | disponible sur GitHub : %s | %s"),
-				$myUpdateManager->getVersionLocale() !== '' ? $myUpdateManager->getVersionLocale() : '?',
-				$myUpdateManager->getVersionDistante() !== '' ? $myUpdateManager->getVersionDistante() : '?',
-				$this->etatDesMigrations()
-			))
-			."</div>\n";
-		// Le mode de développement se voit : une ligne SetEnv oubliée dans un .htaccess a déjà bloqué un serveur de test
-		$brancheDev = $myUpdateManager->brancheDeDeveloppement();
-		if ($brancheDev !== null) {
-			$shaInstalle = $myUpdateManager->lireShaInstalle();
-			$shaDistant = $myUpdateManager->shaAComparer();
-			echo "<div class='updatemessage'>"
-				.htmlspecialchars(sprintf(
-					_("Mode de développement (SB_UPDATE_BRANCH) : branche %s | commit installé : %s | commit de la branche : %s"),
-					$brancheDev,
-					$shaInstalle !== '' ? substr($shaInstalle, 0, 7) : '?',
-					$shaDistant !== null ? substr($shaDistant, 0, 7) : '?'
-				))
-				."</div>\n";
+		foreach ($this->lignesDeVersion($myUpdateManager, $nouvelleVersionDisponible) as $ligne) {
+			echo "<div class='updatemessage'>".htmlspecialchars($ligne)."</div>\n";
 		}
 		// Un jeton révoqué ou expiré n'empêche rien (la vérification se refait sans jeton), mais il faut le retirer ou le remplacer
 		if ($myUpdateManager->jetonRefuse()) {
@@ -106,25 +85,59 @@ class AdminPanel{
 	}
 
 	/**
-	 * L'état de la BD face au code installé : sa dernière migration, et l'écart avec updatejson/migrations/. Une
-	 * erreur ne fait qu'un message : la console doit s'afficher même avec une BD ou un dossier en mauvais état.
+	 * Les lignes d'état en haut de la console. Dans le cas normal, une seule : « Version 144 : à jour ». Les détails
+	 * ne paraissent que s'il y a quelque chose à voir : une autre version disponible, GitHub sans réponse, un écart
+	 * entre la BD et le code, ou le mode de développement (une ligne SetEnv oubliée a déjà bloqué un serveur de test).
+	 *
+	 * @return list<string>
 	 */
-	private function etatDesMigrations(): string {
+	private function lignesDeVersion(UpdateManager $depot, bool $nouvelleVersionDisponible): array {
+		$installee = $depot->getVersionLocale() !== '' ? $depot->getVersionLocale() : '?';
+		$lignes = [];
+		if ($depot->getDerniereErreur() === '' && !$nouvelleVersionDisponible && $depot->getVersionLocale() !== '') {
+			$lignes[] = sprintf(_("Version %s : à jour"), $installee);
+		} else {
+			$lignes[] = sprintf(_("Version installée : %s | version disponible : %s"), $installee,
+				$depot->getVersionDistante() !== '' ? $depot->getVersionDistante() : _("inconnue"));
+		}
+		$problemes = $this->problemesDeMigrations();
+		if ($problemes !== []) {
+			$lignes[] = implode(' | ', $problemes);
+		}
+		$branche = $depot->brancheDeDeveloppement();
+		if ($branche !== null) {
+			$installe = $depot->lireShaInstalle() !== '' ? substr($depot->lireShaInstalle(), 0, 7) : '?';
+			$distant = $depot->shaAComparer() !== null ? substr($depot->shaAComparer(), 0, 7) : '?';
+			$lignes[] = $installe === $distant
+				? sprintf(_("Mode de développement (SB_UPDATE_BRANCH) : branche %s, commit %s"), $branche, $installe)
+				: sprintf(_("Mode de développement (SB_UPDATE_BRANCH) : branche %s, commit installé %s, commit de la branche %s"), $branche, $installe, $distant);
+		}
+		return $lignes;
+	}
+
+	/**
+	 * L'écart entre la BD et updatejson/migrations/, seulement s'il y en a un. Une erreur ne fait qu'un message : la
+	 * console doit s'afficher même avec une BD ou un dossier en mauvais état.
+	 *
+	 * @return list<string> Vide quand la BD a exactement les migrations du code.
+	 */
+	private function problemesDeMigrations(): array {
 		try {
 			$comparaison = Migrations::comparer(Migrations::lireDossier(DOSSIER_UPDATEJSON.NOM_DOSSIER_MIGRATIONS), $this->databasemanager->lireMigrationsAppliquees());
-			$derniere = $this->databasemanager->derniereMigrationAppliquee();
 		} catch (\Throwable $erreur) {
-			return sprintf(_("migrations de la BD illisibles : %s"), $erreur->getMessage());
+			return [sprintf(_("migrations de la BD illisibles : %s"), $erreur->getMessage())];
 		}
-		$etat = sprintf(_("dernière migration de la BD : %s | migrations en attente : %d"),
-			$derniere === null ? _("aucune") : $derniere['nom'], count($comparaison['enAttente']));
+		$problemes = [];
+		if ($comparaison['enAttente'] !== []) {
+			$problemes[] = sprintf(_("migrations en attente : %s"), implode(', ', array_column($comparaison['enAttente'], 'nom')));
+		}
 		if ($comparaison['enTrop'] !== []) {
-			$etat .= ' | '.sprintf(_("migrations inconnues du code : %d"), count($comparaison['enTrop']));
+			$problemes[] = sprintf(_("migrations inconnues du code : %s"), implode(', ', $comparaison['enTrop']));
 		}
 		if ($comparaison['modifiees'] !== []) {
-			$etat .= ' | '.sprintf(_("migrations modifiées après application : %s"), implode(', ', $comparaison['modifiees']));
+			$problemes[] = sprintf(_("migrations modifiées après application : %s"), implode(', ', $comparaison['modifiees']));
 		}
-		return $etat;
+		return $problemes;
 	}
 
 	/**

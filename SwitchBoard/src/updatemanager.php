@@ -118,14 +118,7 @@ class UpdateManager {
 	public function checkNewVersionAvailable() {
 		$filemanagerobject = new Fichiers();
 
-		// Obtenir la version du code au repo github
-		$codeNouvelleVersion = $this->getCodeVersionFile();
-		if($codeNouvelleVersion === false):
-			return false;
-		endif;
-		$this->versionDistante = (string)$codeNouvelleVersion;
-
-		//Obtenir la version du code du serveur
+		//Obtenir la version du code du serveur, d'abord : la console l'affiche même quand GitHub ne répond pas
 		// readFile() lève une exception si le fichier est absent (il ne retourne jamais
 		// false) : sans ce try/catch, un codeVersion.json local manquant ferait planter
 		// toute la console d'administration au lieu de signaler le problème.
@@ -147,6 +140,13 @@ class UpdateManager {
 			return false;
 		}
 		$this->versionLocale = (string)$codeversiondecode->codeVersion;
+
+		// Obtenir la version du code au repo github
+		$codeNouvelleVersion = $this->getCodeVersionFile();
+		if($codeNouvelleVersion === false):
+			return false;
+		endif;
+		$this->versionDistante = (string)$codeNouvelleVersion;
 
 		$sha = $this->shaAComparer();
 		if ($sha !== null) {

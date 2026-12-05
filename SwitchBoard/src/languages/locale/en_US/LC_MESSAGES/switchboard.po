@@ -1609,9 +1609,9 @@ msgstr ""
 msgid "Impossible d'exporter le certificat reçu."
 msgstr "Unable to create the email address."
 
-#: commun/certificatssbchat.php:194 commun/certificatssbchat.php:197
+#: commun/certificatssbchat.php:194 commun/certificatssbchat.php:197 portail/adminpanel.php
 msgid "inconnue"
-msgstr ""
+msgstr "unknown"
 
 #: utils/repomanager.php:34
 #, php-format
@@ -4042,8 +4042,23 @@ msgstr "The migration %s failed: it is not recorded, the previous migrations rem
 
 #: portail/adminpanel.php
 #, php-format
-msgid "Version du code installée : %s | disponible sur GitHub : %s | %s"
-msgstr "Installed code version: %s | available on GitHub: %s | %s"
+msgid "Version %s : à jour"
+msgstr "Version %s: up to date"
+
+#: portail/adminpanel.php
+#, php-format
+msgid "Version installée : %s | version disponible : %s"
+msgstr "Installed version: %s | available version: %s"
+
+#: portail/adminpanel.php
+#, php-format
+msgid "Mode de développement (SB_UPDATE_BRANCH) : branche %s, commit %s"
+msgstr "Development mode (SB_UPDATE_BRANCH): branch %s, commit %s"
+
+#: portail/adminpanel.php
+#, php-format
+msgid "Mode de développement (SB_UPDATE_BRANCH) : branche %s, commit installé %s, commit de la branche %s"
+msgstr "Development mode (SB_UPDATE_BRANCH): branch %s, installed commit %s, branch commit %s"
 
 #: portail/adminpanel.php
 #, php-format
@@ -4052,17 +4067,13 @@ msgstr "database migrations unreadable: %s"
 
 #: portail/adminpanel.php
 #, php-format
-msgid "dernière migration de la BD : %s | migrations en attente : %d"
-msgstr "last database migration: %s | pending migrations: %d"
-
-#: portail/adminpanel.php
-msgid "aucune"
-msgstr "none"
+msgid "migrations en attente : %s"
+msgstr "pending migrations: %s"
 
 #: portail/adminpanel.php
 #, php-format
-msgid "migrations inconnues du code : %d"
-msgstr "migrations unknown to the code: %d"
+msgid "migrations inconnues du code : %s"
+msgstr "migrations unknown to the code: %s"
 
 #: portail/adminpanel.php
 #, php-format

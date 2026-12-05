@@ -14,7 +14,7 @@ function normaliser(string $page): string {
 	$page = preg_replace('/\A.*?\r?\n\r?\n/s', '', $page, 1);
 	$page = preg_replace('/[0-9a-f]{32,64}/', 'JETON', $page);
 	// Les numéros de version (code et schéma de BD) changent à chaque version : ils ne sont pas ce que l'instantané garde
-	$page = preg_replace('/(Version du code installée|version du schéma de BD) : \d+/', '$1 : N', $page);
+	$page = preg_replace('/(Version|Version installée|version disponible) (: )?\d+/', '$1 $2N', $page);
 	// L'heure du jour (le journal d'exécution de la page principale) et les durées d'exécution changent à chaque lecture
 	$page = preg_replace('/\d{2}-\d{2}-\d{4} \d{2}:\d{2}(:\d{2})?/', 'DATE', $page);
 	return preg_replace('/(Temps d(?:&#039;|\')exécution|Temps d(?:&#039;|\')execution)\s*:\s*[0-9.]+/', '$1 : DUREE', $page);
