@@ -1,8 +1,8 @@
 # Guide du développeur : ajouter une fonctionnalité à SwitchBoard
 
-> **Statut : en vigueur pour le SHA de branche et les migrations par nom** (fusionnés, v140 et v141). Reste
-> **[à venir]** : la version par release (étape 3 du chantier, voir `CHANTIER-VERSIONS.md`). En cas de doute,
-> `PASSATION.md` et `CONVENTIONS.md` font foi.
+> **Statut : en vigueur** (Chantier Versions : SHA de branche et migrations par nom en v140 et v141, version par
+> release en v144). Le passage aux releases se fait à la publication de la première ; d'ici là, les serveurs suivent
+> encore `main`. En cas de doute, `PASSATION.md`, `CONVENTIONS.md` et `ReadmeMajAuto.md` font foi.
 
 ## L'idée en trois phrases
 
@@ -47,7 +47,7 @@ Docker est requis, compter environ 5 minutes. **Il doit être vert** avant toute
 ```bash
 git push -u origin nom-court
 ```
-Les serveurs de production ne voient rien : ils suivent `main` (ou la dernière release).
+Les serveurs de production ne voient rien : ils suivent la dernière release publiée.
 
 ### 6. Essayer dans l'env de test avec la mise à jour automatique
 Une seule fois, dans le `.htaccess` de l'env de test : `SetEnv SB_UPDATE_BRANCH nom-court`.
@@ -81,14 +81,15 @@ On relit tout ce qui sera fusionné : rien de trop, aucun secret, aucun fichier 
 
 ### 9. Fusionner dans `main`
 **Seulement à la demande de Pierre.** Une fusion dans `main` n'est jamais faite par réflexe.
-**[à venir : Version par release]** Une fusion dans `main` ne déclenche plus la bannière chez les serveurs : seule la
-publication d'une release le fait.
-Pas de fusion pendant une minute 0 (le cron de sonnerie bloque la mise à jour).
+Une fusion dans `main` ne déclenche pas la bannière chez les serveurs : seule la publication d'une release le fait.
+Tant qu'aucune release n'est publiée, une fusion fait encore apparaître la bannière : pas de fusion pendant une minute 0
+(le cron de sonnerie bloque la mise à jour).
 
 ### 10. Donner le numéro officiel et installer
 Une seule personne, à tour de rôle, sur un `main` à jour :
-- elle écrit le numéro de version (dernier numéro + 1) dans `codeVersion.json`, et nulle part ailleurs ;
-- elle publie la release ;
+- elle écrit le numéro de version (dernier numéro + 1) dans `codeVersion.json`, et nulle part ailleurs, puis commite et pousse ;
+- elle publie la release sur ce commit, avant toute autre fusion (`ReadmeMajAuto.md`, « Les releases »), pas pendant une minute 0 ;
+- une release mauvaise ne se retire jamais : on en publie une plus récente ;
 - l'installation se fait d'abord sur le **serveur pilote**, puis sur le serveur principal.
 
 ## Les règles d'or
@@ -104,7 +105,7 @@ Une seule personne, à tour de rôle, sur un `main` à jour :
 
 | Sujet | Avant le chantier (jusqu'à la v139) | Depuis le chantier |
 |---|---|---|
-| Numéro de version | Monté dans chaque branche (`codeVersion.json` et `dbVersion.json` ensemble) | Donné une seule fois, à la fusion (`codeVersion.json` seulement) |
+| Numéro de version | Monté dans chaque branche (`codeVersion.json` et `dbVersion.json` ensemble) | Donné une seule fois, à la publication de la release (`codeVersion.json` seulement) |
 | Test par le bouton du portail | Il faut un numéro plus haut sur la branche | La bannière suit l'empreinte du commit (SHA) |
 | Migration SQL | Entrée numérotée dans `dbVersion.json` | Fichier daté, suivi dans une table de la base |
-| Bannière chez les serveurs | À chaque fusion dans `main` | **[à venir]** À chaque release (aujourd'hui encore à chaque fusion dans `main`) |
+| Bannière chez les serveurs | À chaque fusion dans `main` | À chaque release publiée |

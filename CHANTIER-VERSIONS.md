@@ -38,7 +38,7 @@ Trois idées, trois étapes :
 | 2c | Migrations par nom : version « pont » | idem | **fusionnée (v140, `2c5f6cb`)** |
 | 2d | Migrations par nom : scénarios du banc | idem | **fusionnée (v140, `2e70277`)** |
 | 2e | Nettoyage d'après le pont : nouvelle structure figée, retrait de l'ancien système | `nettoyage-apres-pont` | **fusionnée et installée (v141, `fa41a07`)** sur le pilote et le principal ; changement de garde réel bien passé |
-| 3 | Version par release | `version-par-release` | à faire |
+| 3 | Version par release | `version-par-release` | en cours (code, console et guides faits ; reste l'essai sur l'env de test, la v144 et la première release) |
 | 4 | Guides à jour (`ReadmeMajAuto`, `ARCHITECTURE`, `CONVENTIONS`, `PASSATION`, guide du développeur) | dans chaque étape | **étapes 1 et 2 fusionnées (v140)** ; étape 3 à faire |
 
 ## Tâche 0 : préalables (aucune modification de code)
@@ -246,6 +246,24 @@ n'est écrit qu'au moment de publier.
 
 **Décidé** : le repli sur `main` est gardé pendant la transition (voir la décision 6).
 
+**Trouvé et corrigé (2026-12-04, `d57bcfe`)** : quand GitHub ne pouvait pas dire quelle était la dernière release
+(panne, limite de requêtes, tag illisible), la mise à jour retombait sur `main` et pouvait installer du code fusionné
+mais pas publié. Maintenant, seul un 404 (« aucune release ») permet le repli ; toute autre erreur arrête tout, sans
+bannière. Prouvé au banc (`32_mise_a_jour`, cas « dernière release illisible » et « tag de la release illisible »).
+
+**Fait sur la branche** : console allégée (`45c4bae`) ; flux de publication et reprise d'une release mauvaise décrits
+dans `ReadmeMajAuto.md` (« Les releases »), repris dans `PASSATION.md`, `CONVENTIONS.md`, `GUIDE-DEVELOPPEUR.md` et
+`ARCHITECTURE.md`.
+
+**Risque connu, non corrigé** : rien n'empêche d'installer un numéro plus bas. Supprimer une release publiée ferait donc
+offrir la précédente à tous les serveurs, comme une mise à jour. Les guides l'interdisent ; un garde-fou dans le code
+reste possible plus tard.
+
+**Ordre prévu (accepté par Pierre)** : essai de la branche sur l'env de test (`SB_UPDATE_BRANCH`) ; fusion en v144 et
+installation (pilote, puis principal) ; publication de la première release `v144` sur le même commit (aucune bannière
+attendue, la version est la même) ; prévenir Carl qu'une fusion n'atteint plus les serveurs ; puis les essais réels sur
+l'env de test (brouillon, pré-release, tag annoté, vraie installation en ramenant son `codeVersion.json` à 143).
+
 **Ajouté (Pierre, 2026-12-01) : alléger les lignes de version de la console** (`adminpanel.php`, en haut de la page).
 Dans le cas normal, une ligne courte : « Version 141 : à jour ». Les détails ne paraissent qu'en cas de problème :
 version différente ou GitHub sans réponse, migrations en attente (avec leur nom), inconnues du code, modifiées ou
@@ -372,3 +390,4 @@ a été discutée et tranchée (décision 9).
 | 2026-12-01 | hors chantier | v142 (`408dabe`, `gendidcostreport.php --user=` traite un seul comité) fusionnée et installée sur le pilote puis le principal : console « code 142, GitHub 142 ». |
 | 2026-12-02 | 3 | Carl averti (par Pierre) : ne publier aucune release GitHub avant la fin de l'étape 3, car une release publiée devient aussitôt ce que les serveurs installent. Un chantier « statistiques » devait passer avant l'étape 3 ; décidé par Pierre le 2026-12-03 : **l'étape 3 se fait d'abord**. |
 | 2026-12-04 | hors chantier | v143 (`1fd6547`, rapport des coûts par DID : un crédit n'est jamais un coût) fusionnée et installée sur le pilote et le principal. Rapport de novembre vérifié sur la page admin (compte principal : 11.35 $ au lieu de 181.83 $), puis renvoyé avec `--user=` aux 9 comptes touchés, après un mot d'excuse ; tous reçus. Les LNP restent à faire (voir « Après l'étape 3 »). |
+| 2026-12-04 | 3 | Branche `version-par-release` : plus de repli sur `main` quand GitHub ne répond pas sur la release (`d57bcfe`), console allégée (`45c4bae`), guides du flux de publication. Banc vert. |

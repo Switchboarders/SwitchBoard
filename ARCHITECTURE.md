@@ -91,8 +91,9 @@ problème (`CONVENTIONS.md`, section 6). Les rappels, les rapports mensuels et l
 
 ## La mise à jour et le retour arrière
 
-`miseajour.php` (SSH) ou le bouton de la console installent la dernière version : la dernière « release » du dépôt public, ou à
-défaut la branche `main` (`BRANCHE_POUR_MAJ`), demandée sans jeton (un jeton GitHub est facultatif ; refusé, il est ignoré et la
+`miseajour.php` (SSH) ou le bouton de la console installent la dernière version : la dernière « release » publiée du dépôt public, ou,
+tant qu'aucune n'est publiée, la branche `main` (`BRANCHE_POUR_MAJ`) ; si GitHub ne peut pas dire quelle est la dernière release, rien
+n'est installé. Elle est demandée sans jeton (un jeton GitHub est facultatif ; refusé, il est ignoré et la
 console le dit). Tout est téléchargé et vérifié dans
 `download/` avant de toucher à l'installation, le code et la BD sont sauvegardés dans `backups/<date>/`, `src/` est remplacé
 par un renommage, puis les migrations passent une à une. Une panne avant le remplacement laisse l'ancien code en marche.

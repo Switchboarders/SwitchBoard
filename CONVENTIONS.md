@@ -143,12 +143,14 @@ l'ignore à n'importe quelle profondeur.
 
 - Travail dans une branche partie de `main`. Le banc passe. Fusion dans `main` **sur demande d'un mainteneur** ; une contribution
   externe arrive par une PR (voir `CONTRIBUTING.md`).
-- **Le numéro de version est donné à la fusion**, pas au début du travail.
-- Seul `codeVersion.json` porte un numéro, monté de 1 à la fusion. La BD n'a plus de numéro : une migration est un fichier
-  daté, qui n'a pas besoin du numéro de version. `ReadmeMajAuto.md` décrit le mécanisme.
+- **Le numéro de version est donné à la publication d'une release**, jamais dans une branche.
+- Seul `codeVersion.json` porte un numéro, monté de 1 sur `main` juste avant de publier la release. La BD n'a plus de
+  numéro : une migration est un fichier daté, qui n'a pas besoin du numéro de version. `ReadmeMajAuto.md` décrit le
+  mécanisme (« Le numéro de version », « Les releases »).
+- Les serveurs suivent la dernière release publiée : fusionner dans `main` ne les touche pas.
 - Ordre de déploiement : le serveur pilote d'abord (installation cPanel, sans comité actif) : on y vérifie l'installation et
   les pages. Puis le serveur principal (installation Docker) : on y observe le premier changement de garde.
-- On ne supprime jamais une branche terminée.
+- Une branche fusionnée peut être supprimée ; une branche non fusionnée, jamais sans l'accord d'un mainteneur.
 - Message de commit en français : ce qui change et les essais faits.
 - Une issue se ferme à la main, avec l'accord d'un mainteneur et un commentaire qui dit ce qui est réglé et ce qui reste.
 

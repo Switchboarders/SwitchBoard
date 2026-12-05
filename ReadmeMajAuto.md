@@ -2,7 +2,7 @@ Mise à Jour Automatique
 
 Initial : 2025-10-02
 
-modifié : 2026-11-28 (migrations de la BD par nom)
+modifié : 2026-12-04 (version par release)
 
 # <span id="anchor"></span>Introduction :
 
@@ -18,12 +18,12 @@ Lorsque l’application est utilisée par un utilisateur admin et que celui-ci v
 
 Voici le travail effectué par l’outil de mise à jour automatique :
 
-<span id="anchor-3"></span>Accède au Github du projet et obtient la version Github du code (\<github\>/SwitchBoarders/SwitchBoard/ de la branche «XYZ» où « XYZ » est la branche qui servira de point de départ pour la mise à jour automatique. Voir note 1.
+<span id="anchor-3"></span>Accède au GitHub du projet et obtient la version du code de la **dernière release publiée** (`src/updatejson/codeVersion.json` de son commit) ; tant qu'aucune release n'est publiée, celle de la branche `main`. Voir « Les releases » et la note 1.
 
 <span id="anchor-4"></span>Obtient la version serveur du code (\<dossier d'installation SB\>/src/updatejson/codeVersion.json).
 
 <span id="anchor-5"></span>Compare la version du code obtenue du Github avec la version serveur du code :  
-Si la version-code-github \> la version-code-serveur
+Si elles diffèrent
 
 <span id="anchor-6"></span>Affiche le message "mise à jour disponible" et rend disponible un bouton permettant de lancer la mise à jour
 
@@ -104,7 +104,8 @@ La variable d'environnement `SB_UPDATE_BRANCH` fait suivre une branche de dével
 - Pour le bouton de la console, sous Apache : une ligne `SetEnv SB_UPDATE_BRANCH nom-de-branche` dans le `.htaccess` de l'installation (il faut `AllowOverride` pour ce dossier). Par SSH : `sudo -u www-data env SB_UPDATE_BRANCH=nom-de-branche php src/miseajour.php` (`env`, parce que `sudo` efface l'environnement).
 - La mise à jour demande à GitHub le dernier commit de la branche et compare ce **commit**, pas le numéro de version : chaque push s'installe, sans monter `codeVersion.json`. L'archive téléchargée doit être celle de ce commit, comme pour une release.
 - Le commit installé est noté dans `src/updatejson/commitInstalle.txt`, écrit par la mise à jour et jamais suivi par Git. Une mise à jour ordinaire le fait disparaître avec l'ancien `src/`.
-- La console affiche une ligne « Mode de développement » avec la branche, le commit installé et celui de la branche : si elle apparaît, la ligne `SetEnv` est encore là.
+- La console affiche une ligne « Mode de développement » avec la branche et le commit (le commit installé et celui de la branche, s'ils diffèrent) : si elle apparaît, la ligne `SetEnv` est encore là.
+- Ce mode suit la branche et non les releases : pour essayer le chemin des releases, retirer d'abord la ligne `SetEnv`.
 - Si GitHub ne donne pas le commit (branche inconnue, GitHub injoignable), la mise à jour retombe sur le nom de la branche et la comparaison des numéros.
 - Une migration de la branche s'applique comme les autres. Pour rejouer une migration qu'on corrige pendant l'essai : défaire ce qu'elle a fait, puis retirer sa ligne de la table `migrations_appliquees` ; sinon la mise à jour refuse le fichier modifié.
 - À la fin de l'essai, retirer la ligne `SetEnv`.
@@ -126,8 +127,8 @@ migration appliquée : son nom, l'empreinte SHA-256 de son contenu, la version d
 - Une BD qui a des migrations que le code ne connaît pas (après un retour arrière du code) donne un **avertissement**,
   jamais un blocage.
 - Une migration reste compatible avec l'ancien code et ne fait que des ajouts (`CONVENTIONS.md`, section 7).
-- La console d'administration affiche la dernière migration de la BD, le nombre de migrations en attente, et les
-  écarts s'il y en a.
+- La console d'administration n'en parle que s'il y a un écart : migrations en attente, inconnues du code, modifiées
+  ou illisibles, avec leurs noms. Dans le cas normal, elle n'affiche qu'une ligne : « Version N : à jour ».
 
 **Installation neuve :** la BD part du point de départ des migrations (`src/commun/depart-migrations-par-nom.sql`, toutes
 les tables, dont `migrations_appliquees`), puis reçoit toutes les migrations de `migrations/`, inscrites avec la version
@@ -135,9 +136,41 @@ du code installé.
 
 # Le numéro de version:
 
-Seul `src/updatejson/codeVersion.json` porte un numéro : celui du code. Il se donne **à la fusion dans `main`**, pas
-dans la branche. La BD n'a plus de numéro : son état se lit dans la table `migrations_appliquees`. La bannière de la
-console compare le numéro du code installé à celui de GitHub (en mode `SB_UPDATE_BRANCH`, le commit : voir plus haut).
+Seul `src/updatejson/codeVersion.json` porte un numéro : celui du code. Il se donne **au moment de publier une
+release**, jamais dans une branche : une seule personne, sur `main` à jour, le monte de 1, commite, pousse, puis publie
+la release sur ce commit. Une release peut donc réunir plusieurs branches fusionnées. La BD n'a plus de numéro : son
+état se lit dans la table `migrations_appliquees`. La bannière de la console compare le numéro du code installé à celui
+de la dernière release (en mode `SB_UPDATE_BRANCH`, le commit : voir plus haut).
+
+# Les releases:
+
+Les serveurs suivent la **dernière release publiée** du dépôt public. Tant qu'aucune n'est publiée, ils suivent la
+branche `main` (`BRANCHE_POUR_MAJ`) : ce repli est gardé pendant la transition (`CHANTIER-VERSIONS.md`, décision 6).
+
+- **Fusionner dans `main` ne change rien pour les serveurs** dès qu'une release existe. C'est la publication d'une
+  release qui fait apparaître la bannière, **sur tous les serveurs en même temps** : n'importe quel admin peut cliquer.
+- Un **brouillon** (« Save draft ») ou une **pré-release** (« Set as a pre-release ») ne déclenche rien : GitHub ne les
+  donne pas comme dernière release. Utile pour préparer une release sans risque.
+- La release désigne un commit, par son tag (simple ou annoté). L'archive téléchargée doit être celle de ce commit,
+  sinon la mise à jour la refuse sans rien toucher.
+- **Si GitHub ne peut pas dire quelle est la dernière release** (panne, limite de requêtes, tag illisible) : aucune
+  bannière, et la mise à jour s'arrête avant tout changement. Elle ne retombe **jamais** sur `main`, qui peut contenir du
+  code fusionné mais pas encore publié. On réessaie plus tard. Seule une réponse « aucune release » de GitHub (404)
+  permet le repli sur `main`.
+
+**Publier une release** (une seule personne à la fois, prévenir les autres sur Signal) :
+
+1. Le banc est vert sur `main` à jour, et la version a été essayée sur un serveur de test.
+2. Monter le numéro dans `src/updatejson/codeVersion.json` (dernier + 1), commiter, pousser.
+3. Publier la release **sur ce commit, avant toute autre fusion** : sur GitHub, « Releases », « Draft a new release »,
+   tag `v<numéro>` créé sur `main`, titre, courte description, « Publish release ». Ou en ligne de commande :
+   `gh release create v<numéro> --target main --title "v<numéro>" --notes "Ce qui change"`.
+4. Pas pendant une minute 0 : le cron de sonnerie bloque la mise à jour.
+5. Installer d'abord sur le serveur pilote, puis sur le serveur principal.
+
+**Une release mauvaise** : on ne la retire pas, on en publie une plus récente qui corrige. **Ne jamais supprimer une
+release publiée** : les serveurs verraient la précédente (ou `main`) comme « version disponible », d'un autre numéro que
+le leur, et offriraient de l'installer, c'est-à-dire de revenir en arrière.
 
 # Le passage aux migrations par nom (version « pont »):
 
@@ -160,5 +193,5 @@ Conséquences :
 
 ## <span id="anchor-17"></span>Notes :
 
-1 : en PROD cette valeur devrait être « stable », mais SB utilisera la valeur inscrite dans la constante BRANCHE_POUR_MAJ du fichier \<dossier d’installation\>/src/commun/lesconstantes.php,  
+1 : la branche de repli est la constante `BRANCHE_POUR_MAJ` (`main`) de \<dossier d’installation\>/src/commun/lesconstantes.php. Elle ne sert que tant qu'aucune release n'est publiée.  
 2 : le numéro de version (`codeVersion.json`) est complètement indépendant du nom de la branche sur github!

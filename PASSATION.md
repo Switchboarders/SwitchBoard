@@ -126,12 +126,13 @@ archive. Ordre à suivre, chaque étape faite avant la suivante :
    Ne jamais enchaîner le banc et un commit sans lire le code de sortie du banc.
 3. **Relire le diff**, pas seulement le résultat du banc. Si la modification change la lecture des agendas ou la sonnerie, comparer en plus l'ancien et le nouveau code
    sur de vrais agendas en cache d'un serveur.
-4. **Version** : `codeVersion` dans `src/updatejson/codeVersion.json`, monté de 1, dans le commit de fusion : le numéro se donne à
-   la fusion. Un changement de la BD est un fichier daté de `src/updatejson/migrations/` (`CONVENTIONS.md`, section 7), écrit
-   dans la branche.
-5. **Fusion dans `main`**, **sur demande d'un mainteneur seulement** (une contribution externe arrive par une PR, voir `CONTRIBUTING.md`). On ne supprime jamais une branche. Une issue se
+4. **Version** : `codeVersion` dans `src/updatejson/codeVersion.json`, monté de 1 sur `main` juste avant de publier la release,
+   jamais dans une branche. Un changement de la BD est un fichier daté de `src/updatejson/migrations/` (`CONVENTIONS.md`, section 7),
+   écrit dans la branche.
+5. **Fusion dans `main`**, **sur demande d'un mainteneur seulement** (une contribution externe arrive par une PR, voir `CONTRIBUTING.md`). Une branche fusionnée peut être supprimée ; une branche non fusionnée, jamais sans l'accord d'un mainteneur. Une issue se
    ferme à la main, avec l'accord d'un mainteneur et un commentaire qui dit ce qui est réglé et ce qui reste.
-6. **Installation** : serveur pilote d'abord, puis serveur principal, par la console d'administration (clic d'un admin) ou par SSH (`php src/miseajour.php`).
+6. **Release** : publiée sur le commit du numéro (`ReadmeMajAuto.md`, « Les releases »). C'est elle qui fait apparaître la bannière.
+   **Installation** : serveur pilote d'abord, puis serveur principal, par la console d'administration (clic d'un admin) ou par SSH (`php src/miseajour.php`).
    Vérifier la version, la BD, l'absence d'erreur PHP dans les journaux, puis le premier changement de garde réel sur le serveur principal.
 7. **Mettre à jour la table « Où on en est »** ci-dessus.
 
@@ -145,8 +146,10 @@ archive. Ordre à suivre, chaque étape faite avant la suivante :
   Pas de gros chantier de normalisation sans en parler d'abord. Un test par bogue corrigé.
 - Aucun secret dans le dépôt, les journaux ou les messages : un mot de passe API voip.ms apparaît dans l'URL des appels ; ne jamais afficher une URL
   d'appel, masquer les numéros de téléphone dans tout ce qu'on cite. Aucun nom de famille, adresse ni nom de serveur réel dans un guide suivi par Git (les prénoms des mainteneurs sont permis).
-- **Une version fusionnée dans `main` fait apparaître la bannière de mise à jour sur les serveurs**, et n'importe quel admin peut cliquer.
-  Ne fusionner que si on est prêt à l'installer (et pas pendant une minute 0 : le cron de sonnerie bloque la mise à jour).
+- **Une release publiée fait apparaître la bannière de mise à jour sur tous les serveurs**, et n'importe quel admin peut cliquer.
+  Ne publier que si on est prêt à l'installer (et pas pendant une minute 0 : le cron de sonnerie bloque la mise à jour). Tant qu'aucune
+  release n'est publiée, c'est la fusion dans `main` qui la fait apparaître. **Ne jamais supprimer une release publiée** : les serveurs
+  offriraient de revenir à la précédente.
 
 ## Accès (hors dépôt)
 
