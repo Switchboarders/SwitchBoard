@@ -255,9 +255,11 @@ bannière. Prouvé au banc (`32_mise_a_jour`, cas « dernière release illisible
 dans `ReadmeMajAuto.md` (« Les releases »), repris dans `PASSATION.md`, `CONVENTIONS.md`, `GUIDE-DEVELOPPEUR.md` et
 `ARCHITECTURE.md`.
 
-**Risque connu, non corrigé** : rien n'empêche d'installer un numéro plus bas. Supprimer une release publiée ferait donc
-offrir la précédente à tous les serveurs, comme une mise à jour. Les guides l'interdisent ; un garde-fou dans le code
-reste possible plus tard.
+**Risque trouvé et corrigé (branche `garde-fou-version`, v145)** : rien n'empêchait d'installer un numéro plus bas (la
+bannière comparait « différent »). Supprimer une release publiée aurait fait offrir la précédente à tous les serveurs,
+comme une mise à jour. Maintenant la bannière exige un numéro plus grand, le moteur refuse un recul (bouton et SSH) et
+la console le signale. Prouvé au banc (`32_mise_a_jour`, « release plus ancienne ») : l'ancien code installait 143
+par-dessus 144.
 
 **Ordre prévu (accepté par Pierre)** : essai de la branche sur l'env de test (`SB_UPDATE_BRANCH`) ; fusion en v144 et
 installation (pilote, puis principal) ; publication de la première release `v144` sur le même commit (aucune bannière
@@ -391,3 +393,5 @@ a été discutée et tranchée (décision 9).
 | 2026-12-02 | 3 | Carl averti (par Pierre) : ne publier aucune release GitHub avant la fin de l'étape 3, car une release publiée devient aussitôt ce que les serveurs installent. Un chantier « statistiques » devait passer avant l'étape 3 ; décidé par Pierre le 2026-12-03 : **l'étape 3 se fait d'abord**. |
 | 2026-12-04 | hors chantier | v143 (`1fd6547`, rapport des coûts par DID : un crédit n'est jamais un coût) fusionnée et installée sur le pilote et le principal. Rapport de novembre vérifié sur la page admin (compte principal : 11.35 $ au lieu de 181.83 $), puis renvoyé avec `--user=` aux 9 comptes touchés, après un mot d'excuse ; tous reçus. Les LNP restent à faire (voir « Après l'étape 3 »). |
 | 2026-12-04 | 3 | Branche `version-par-release` : plus de repli sur `main` quand GitHub ne répond pas sur la release (`d57bcfe`), console allégée (`45c4bae`), guides du flux de publication. Banc vert. |
+| 2026-12-04 | 3 | Branche essayée sur l'env de test (console « Version 143 : à jour » + ligne du mode de développement, journal Apache propre). **Fusion dans `main` en v144** (`6d326d0`, 20 h 52), installée sur le pilote puis le principal (premier clic du principal à 21 h 00 : refusé par le verrou de la sonnerie, rien changé ; second clic réussi ; `docker logs` vide). **Première release publiée, `v144`** (21 h 09, tag sur `6d326d0`) : les deux consoles restent « Version 144 : à jour ». |
+| 2026-12-04 | 3 | Garde-fou (branche `garde-fou-version`) : la mise à jour ne fait plus jamais reculer un serveur (bannière, moteur, console). Demandé par Pierre avant d'avertir Carl. |

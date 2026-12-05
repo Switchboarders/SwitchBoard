@@ -48,6 +48,7 @@ class MiseAJour {
 				throw new RuntimeException(_("Les restes d'un essai précédent dans download/ ne peuvent pas être effacés."));
 			}
 			$neuf = $this->preparerVersionNeuve();
+			$this->refuserUnRecul($neuf);
 			if ($this->estDejaAJour($neuf)) {
 				($this->signaler)(sprintf(_("SwitchBoard est déjà à jour (version %s)."), $neuf['version']));
 				$this->viderDownload();
@@ -236,6 +237,16 @@ class MiseAJour {
 			if ($element->isDir()) {
 				chmod($element->getPathname(), $mode);
 			}
+		}
+	}
+
+	// Une release supprimée ou republiée sur un vieux commit ne doit pas faire reculer le serveur : la mise à jour
+	// n'avance que vers un numéro plus grand. Un retour arrière voulu passe par jobRestore.php. En mode de
+	// développement, le commit compte, pas le numéro : la règle ne s'applique pas.
+	private function refuserUnRecul(array $neuf): void {
+		$installee = $this->lireVersionCode(FICHIER_LOCAL_CODE_VERSION);
+		if ($neuf['sha'] === null && $installee !== '' && version_compare($neuf['version'], $installee, '<')) {
+			throw new RuntimeException(sprintf(_("La version publiée (%s) est plus ancienne que la version installée (%s) : rien n'a changé. Pour revenir en arrière, utilisez src/utils/jobRestore.php."), $neuf['version'], $installee));
 		}
 	}
 

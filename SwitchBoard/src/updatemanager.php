@@ -152,7 +152,17 @@ class UpdateManager {
 		if ($sha !== null) {
 			return $sha !== $this->lireShaInstalle();
 		}
-		return !($this->versionLocale === $this->versionDistante);
+		// Seulement vers un numéro plus grand : une release supprimée ne doit pas offrir de revenir en arrière
+		return version_compare($this->versionDistante, $this->versionLocale, '>');
+	}
+
+	/**
+	 * Vrai si la version publiée est plus ancienne que celle installée (une release supprimée, par exemple) :
+	 * aucune mise à jour n'est offerte, mais la console doit le dire. Toujours faux en mode de développement.
+	 */
+	public function versionPublieePlusAncienne(): bool {
+		return $this->brancheDeDeveloppement() === null && $this->versionLocale !== '' && $this->versionDistante !== ''
+			&& version_compare($this->versionDistante, $this->versionLocale, '<');
 	}
 
 	/**

@@ -4052,6 +4052,16 @@ msgstr "Installed version: %s | available version: %s"
 
 #: portail/adminpanel.php
 #, php-format
+msgid "Version installée : %s | version publiée : %s, plus ancienne : aucune mise à jour n'est offerte"
+msgstr "Installed version: %s | published version: %s, older: no update is offered"
+
+#: modules/systeme/MiseAJour.php
+#, php-format
+msgid "La version publiée (%s) est plus ancienne que la version installée (%s) : rien n'a changé. Pour revenir en arrière, utilisez src/utils/jobRestore.php."
+msgstr "The published version (%s) is older than the installed version (%s): nothing has changed. To roll back, use src/utils/jobRestore.php."
+
+#: portail/adminpanel.php
+#, php-format
 msgid "Mode de développement (SB_UPDATE_BRANCH) : branche %s, commit %s"
 msgstr "Development mode (SB_UPDATE_BRANCH): branch %s, commit %s"
 

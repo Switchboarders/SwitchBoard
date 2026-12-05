@@ -132,6 +132,26 @@ foreach (['dernière release illisible' => 'panne-release', 'tag de la release i
 	verifierRelance($panne);
 }
 
+// --- Une release plus ancienne que la version installée (une release supprimée, la précédente redevient la dernière) :
+// jamais de retour arrière par la mise à jour. Avant, la bannière comparait « différent » et le clic installait l'ancienne. ---
+reinstaller();
+$versionPlusAncienne = (string)((int)$versionDepart - 1);
+publierVersion(function (string $racine) use ($versionPlusAncienne) {
+	$json = json_encode(['codeVersion' => $versionPlusAncienne]);
+	file_put_contents("$racine/SwitchBoard/src/updatejson/codeVersion.json", $json);
+	file_put_contents(ETAT_BANC.'/github/depot/SwitchBoard/src/updatejson/codeVersion.json', $json);
+});
+$publierRelease(SHA_DE_L_ARCHIVE);
+connecterAuPortail('admin');
+$console = requetePortail(PORTAIL.'?page=adminpanel')['page'];
+verifie(!str_contains($console, 'update_choice'), "release plus ancienne : la console n'offre aucune mise à jour");
+verifie(str_contains($console, 'version publiée : '.$versionPlusAncienne.', plus ancienne'), "release plus ancienne : la console le dit");
+$ssh = miseAJourParSsh();
+verifie($ssh['code'] !== 0 && str_contains($ssh['sortie'], 'plus ancienne que la version installée'), "release plus ancienne : la mise à jour par SSH refuse et dit pourquoi (".$ssh['sortie'].")");
+verifie(glob(APPLI.'/backups/*/*') === [], "release plus ancienne : rien n'est sauvegardé ni déplacé");
+verifierRienNAChange("release plus ancienne");
+verifierRelance("release plus ancienne");
+
 // --- Pannes avant tout changement : à chaque fois, l'ancien code et la BD ne bougent pas, et on relance ---
 $modifierJson = fn(string $fichier, string $contenu) => fn(string $racine) => file_put_contents("$racine/SwitchBoard/src/updatejson/$fichier", $contenu);
 $modifierMigration = fn(string $contenu) => fn(string $racine) => remplacerMigrations($racine, [MIGRATION_NEUVE => $contenu]);

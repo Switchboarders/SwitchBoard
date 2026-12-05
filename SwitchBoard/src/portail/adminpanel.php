@@ -94,7 +94,9 @@ class AdminPanel{
 	private function lignesDeVersion(UpdateManager $depot, bool $nouvelleVersionDisponible): array {
 		$installee = $depot->getVersionLocale() !== '' ? $depot->getVersionLocale() : '?';
 		$lignes = [];
-		if ($depot->getDerniereErreur() === '' && !$nouvelleVersionDisponible && $depot->getVersionLocale() !== '') {
+		if ($depot->versionPublieePlusAncienne()) {
+			$lignes[] = sprintf(_("Version installée : %s | version publiée : %s, plus ancienne : aucune mise à jour n'est offerte"), $installee, $depot->getVersionDistante());
+		} elseif ($depot->getDerniereErreur() === '' && !$nouvelleVersionDisponible && $depot->getVersionLocale() !== '') {
 			$lignes[] = sprintf(_("Version %s : à jour"), $installee);
 		} else {
 			$lignes[] = sprintf(_("Version installée : %s | version disponible : %s"), $installee,

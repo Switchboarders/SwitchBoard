@@ -23,7 +23,7 @@ Voici le travail effectué par l’outil de mise à jour automatique :
 <span id="anchor-4"></span>Obtient la version serveur du code (\<dossier d'installation SB\>/src/updatejson/codeVersion.json).
 
 <span id="anchor-5"></span>Compare la version du code obtenue du Github avec la version serveur du code :  
-Si elles diffèrent
+Si celle de GitHub est plus grande (jamais pour une plus petite : la mise à jour ne fait pas reculer un serveur)
 
 <span id="anchor-6"></span>Affiche le message "mise à jour disponible" et rend disponible un bouton permettant de lancer la mise à jour
 
@@ -168,9 +168,10 @@ branche `main` (`BRANCHE_POUR_MAJ`) : ce repli est gardé pendant la transition 
 4. Pas pendant une minute 0 : le cron de sonnerie bloque la mise à jour.
 5. Installer d'abord sur le serveur pilote, puis sur le serveur principal.
 
-**Une release mauvaise** : on ne la retire pas, on en publie une plus récente qui corrige. **Ne jamais supprimer une
-release publiée** : les serveurs verraient la précédente (ou `main`) comme « version disponible », d'un autre numéro que
-le leur, et offriraient de l'installer, c'est-à-dire de revenir en arrière.
+**Une release mauvaise** : on ne la retire pas, on en publie une plus récente qui corrige. **Ne pas supprimer une
+release publiée** : la précédente redeviendrait la dernière. La mise à jour n'avance que vers un numéro plus grand
+(depuis la v145) : la console n'offre alors rien et affiche « version publiée : N, plus ancienne », et `miseajour.php`
+refuse sans rien toucher. Un retour arrière voulu passe par `jobRestore.php` (« Retour arrière »).
 
 # Le passage aux migrations par nom (version « pont »):
 
