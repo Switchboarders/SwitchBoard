@@ -16,6 +16,14 @@ if ($jetonRefuse) {
 	return;
 }
 
+// Une panne de GitHub sur la dernière release ou sur son tag : <état>/github/panne-release ou panne-tag
+if ((preg_match('#^/repos/[^/]+/[^/]+/releases/latest$#', $chemin) && is_file("$depot/panne-release"))
+	|| (preg_match('#^/repos/[^/]+/[^/]+/git/ref(s)?/tags/#', $chemin) && is_file("$depot/panne-tag"))) {
+	http_response_code(500);
+	echo json_encode(['message' => 'Server Error']);
+	return;
+}
+
 if (preg_match('#^/repos/[^/]+/[^/]+/releases/latest$#', $chemin)) {
 	if (!is_readable("$depot/release.json")) {
 		http_response_code(404);

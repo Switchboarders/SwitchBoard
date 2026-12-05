@@ -161,33 +161,54 @@ class RepoManager
 	/**
 	 * Retourne le tag et le SHA du commit de la dernière release GitHub publiée - une
 	 * référence immuable, utilisée à la place d'un nom de branche (qui peut changer de
-	 * contenu à tout moment) pour ancrer les téléchargements de mise à jour.
+	 * contenu à tout moment) pour ancrer les téléchargements de mise à jour. Les brouillons
+	 * et les pré-releases ne comptent pas : GitHub ne les donne pas comme « latest ».
 	 *
-	 * @return array{tag:string, sha:string}|false False si le dépôt n'a aucune release.
+	 * Seul un 404 de GitHub sur la dernière release veut dire « aucune release » : c'est le seul cas où le
+	 * serveur peut retomber sur sa branche. Toute autre réponse (GitHub en panne, limite de requêtes, réseau
+	 * coupé, tag introuvable) est une erreur : retomber sur la branche ferait installer du code non publié.
+	 *
+	 * @return array{tag:string, sha:string}|null Null si le dépôt n'a aucune release.
+	 * @throws RuntimeException Si GitHub n'a pas pu dire quelle est la dernière release.
 	 */
-	public function getLatestRelease($owner, $repository) {
+	public function getLatestRelease(string $owner, string $repository): ?array {
 		try {
 			$release = $this->appelerGithub(fn($client) => $client->api('repo')->releases()->latest($owner, $repository));
-			$tag = $release['tag_name'] ?? null;
-			if (!$tag) {
-				return false;
+		} catch (\Github\Exception\RuntimeException $e) {
+			if ($e->getCode() === 404) {
+				return null;
+			}
+			throw $this->erreurDeRelease($e->getMessage());
+		} catch (Exception $e) {
+			throw $this->erreurDeRelease($e->getMessage());
+		}
+		try {
+			$tag = $release['tag_name'] ?? '';
+			if (!is_string($tag) || $tag === '') {
+				throw new RuntimeException(_("la release n'a pas de tag"));
 			}
 			$ref = $this->appelerGithub(fn($client) => $client->api('gitData')->references()->show($owner, $repository, 'tags/'.$tag));
 			$objet = $ref['object'] ?? null;
 			if (!$objet || empty($objet['sha'])) {
-				return false;
+				throw new RuntimeException(sprintf(_("le tag %s ne mène à aucun commit"), $tag));
 			}
 			$sha = $objet['sha'];
 			if (($objet['type'] ?? '') === 'tag') {
 				// Tag annoté : il pointe vers un objet tag, pas directement vers le commit ;
 				// il faut le déréférencer pour obtenir le SHA du commit réel.
 				$tagObjet = $this->appelerGithub(fn($client) => $client->api('gitData')->tags()->show($owner, $repository, $sha));
-				$sha = $tagObjet['object']['sha'] ?? $sha;
+				$sha = $tagObjet['object']['sha'] ?? '';
+				if (!is_string($sha) || $sha === '') {
+					throw new RuntimeException(sprintf(_("le tag %s ne mène à aucun commit"), $tag));
+				}
 			}
 			return ['tag' => $tag, 'sha' => $sha];
+		} catch (Exception $e) {
+			throw $this->erreurDeRelease($e->getMessage());
 		}
-		catch (Exception $e) {
-			return false;
-		}
+	}
+
+	private function erreurDeRelease(string $cause): RuntimeException {
+		return new RuntimeException(sprintf(_("GitHub n'a pas pu dire quelle est la dernière version publiée (%s)."), $cause));
 	}
 }

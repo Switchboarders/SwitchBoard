@@ -317,6 +317,10 @@ Le premier défaut (crédits) est corrigé à part, branche `couts-did-credits` 
    `CONVENTIONS.md` (section 8). Le dossier lui-même n'est ni renommé ni déplacé. La section 8 sera mise à jour en
    même temps que le code, dans la tâche 4.
 
+10. **Reporté (Pierre, 2026-12-04)** : la règle « seulement main » du dépôt empêche un développeur non admin de pousser une
+   branche. Assouplir la règle ou passer par des forks et des pull requests : à décider avec Carl quand un 3e développeur
+   sera prêt à travailler avec GitHub.
+
 ## Ce qui n'est pas vérifié
 
 - Le comportement de GitHub avec une release en brouillon, en pré-release ou avec un tag annoté : à essayer pour de vrai à

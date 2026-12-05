@@ -109,6 +109,25 @@ $publierRelease(SHA_DE_L_ARCHIVE);
 cliquerMettreAJour();
 verifierInstallee("archive de la bonne version");
 
+// --- GitHub ne peut pas dire quelle est la dernière release : jamais de repli sur la branche, qui peut contenir du
+// code fusionné mais pas encore publié. Ici la branche a une nouvelle version : l'ancien code l'installait. ---
+foreach (['dernière release illisible' => 'panne-release', 'tag de la release illisible' => 'panne-tag'] as $panne => $fichierDePanne) {
+	reinstaller();
+	publierVersion();
+	if ($fichierDePanne === 'panne-tag') {
+		$publierRelease(SHA_DE_L_ARCHIVE);
+	}
+	touch(ETAT_BANC."/github/$fichierDePanne");
+	connecterAuPortail('admin');
+	$console = requetePortail(PORTAIL.'?page=adminpanel')['page'];
+	verifie(!str_contains($console, 'update_choice'), "$panne : la console n'offre aucune mise à jour");
+	$ssh = miseAJourParSsh();
+	verifie($ssh['code'] !== 0 && str_contains($ssh['sortie'], 'dernière version publiée'), "$panne : la mise à jour par SSH refuse et dit pourquoi (".$ssh['sortie'].")");
+	verifie(glob(APPLI.'/backups/*/*') === [], "$panne : rien n'est sauvegardé ni déplacé");
+	verifierRienNAChange($panne);
+	verifierRelance($panne);
+}
+
 // --- Pannes avant tout changement : à chaque fois, l'ancien code et la BD ne bougent pas, et on relance ---
 $modifierJson = fn(string $fichier, string $contenu) => fn(string $racine) => file_put_contents("$racine/SwitchBoard/src/updatejson/$fichier", $contenu);
 $modifierMigration = fn(string $contenu) => fn(string $racine) => remplacerMigrations($racine, [MIGRATION_NEUVE => $contenu]);

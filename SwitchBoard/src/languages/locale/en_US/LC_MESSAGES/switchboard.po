@@ -4068,3 +4068,14 @@ msgstr "migrations unknown to the code: %d"
 #, php-format
 msgid "migrations modifiées après application : %s"
 msgstr "migrations modified after being applied: %s"
+
+#, php-format
+msgid "GitHub n'a pas pu dire quelle est la dernière version publiée (%s)."
+msgstr "GitHub could not tell which version was last published (%s)."
+
+msgid "la release n'a pas de tag"
+msgstr "the release has no tag"
+
+#, php-format
+msgid "le tag %s ne mène à aucun commit"
+msgstr "tag %s does not lead to any commit"

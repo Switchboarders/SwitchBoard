@@ -53,13 +53,16 @@ class UpdateManager {
 	 * seule fois par instance (mise en cache) : le SHA du commit de la dernière release
 	 * publiée si elle existe (référence immuable, imposée par défaut), sinon la branche
 	 * de repli (BRANCHE_POUR_MAJ, comportement historique - seul cas où aucune release
-	 * n'a encore été publiée). SB_UPDATE_BRANCH permet de forcer une branche de
+	 * n'a encore été publiée). Si GitHub ne peut pas dire quelle est la dernière release
+	 * (panne, limite de requêtes), on ne retombe jamais sur la branche : elle peut contenir
+	 * du code fusionné mais pas encore publié. SB_UPDATE_BRANCH permet de forcer une branche de
 	 * développement à la place ; à ne jamais utiliser en production. Cette branche est
 	 * remplacée par le SHA de son dernier commit : la vérification et le téléchargement
 	 * portent sur le même commit, et l'archive est vérifiée comme celle d'une release.
 	 *
 	 * @return array{ref:string, sha:?string} 'sha' est null quand 'ref' est une branche
 	 * (aucune vérification d'intégrité possible dans ce cas).
+	 * @throws RuntimeException Si GitHub n'a pas pu dire quelle est la dernière release.
 	 */
 	public function resolveRef(): array {
 		if ($this->refResolue !== null) {
@@ -73,7 +76,7 @@ class UpdateManager {
 			return $this->refResolue;
 		}
 		$release = $this->repomanagerobject->getLatestRelease($this->ownerRepo, $this->repoName);
-		if ($release !== false) {
+		if ($release !== null) {
 			$this->refResolue = ['ref' => $release['sha'], 'sha' => $release['sha']];
 			return $this->refResolue;
 		}
@@ -178,7 +181,16 @@ class UpdateManager {
 		$filemanagerobject = new Fichiers();
 		$this->derniereErreur = '';
 
-		$refUtilisee = $this->resolveRef()['ref'];
+		try {
+			$refUtilisee = $this->resolveRef()['ref'];
+		} catch (RuntimeException $e) {
+			// Même traitement qu'un fichier que GitHub n'a pas donné : aucune bannière, et la console dit pourquoi
+			$this->derniereErreur = $e->getMessage();
+			if (TOKEN_REPO_CONFIGURE && !$this->jetonRefuse()) {
+				echo htmlspecialchars($e->getMessage())."<br>\n";
+			}
+			return false;
+		}
 		$result = $this->repomanagerobject->downloadFile($this->ownerRepo, $this->repoName, FICHIER_DISTANT_CODE_VERSION, $refUtilisee);
 
 		if ($result['success'] == false):
