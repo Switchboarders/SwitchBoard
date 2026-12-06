@@ -25,35 +25,57 @@ de GitHub à sa place : le travail non commité quitte le dossier de git, et les
 Dans ce cas, l'étape 6 se fait en regardant son propre code tourner, sans la mise à jour, et une migration s'applique à
 la main sur sa base. Deux dossiers restent plus sûrs : ils essaient aussi la mise à jour elle-même.
 
+### Monter son env de test
+
+Le détail de l'installation est dans `README.md` (« Installer »). Pour un env de test, on suit ces étapes avec quelques
+différences :
+
+1. **Le clone git reste à part.** Les étapes 1 et 4 du README le disent déjà : on prend le code dans un dossier de travail, puis on
+   envoie le contenu de `SwitchBoard/` dans le dossier servi par le serveur web. Ce dossier servi n'est **pas** un dépôt git :
+   la mise à jour y remplace `src/`.
+2. **Une base à soi**, avec son propre utilisateur. Une base vide suffit : les tables se créent à la première visite du portail
+   (README, étape 3).
+3. **`config/config.php`** copié de `configempty.php`, avec une clé de chiffrement (`$appencryptionkey`) : à garder avec la base,
+   sans elle les secrets chiffrés sont perdus.
+4. **HTTPS obligatoire** : sur son poste, `https://localhost` suffit.
+5. **Apache : `AllowOverride All`** pour ce dossier, sinon la ligne `SetEnv SB_UPDATE_BRANCH` du `.htaccess` est ignorée (voir
+   l'étape 6 plus bas).
+6. **Aucun cron**, même si la console propose de les ajouter (README, étape 6) : l'env de test ne doit rien faire tout seul. Si la
+   base vient d'une copie d'un vrai serveur, elle contient de vrais identifiants voip.ms : un cron lancé par erreur toucherait le vrai
+   groupe de sonnerie.
+7. **Le courriel de test** n'est pas obligatoire. Sans relais, les erreurs ne partent pas par courriel : on les lit dans `logs/`.
+
+Une fois monté : ouvrir le portail, créer le compte administrateur, puis suivre l'étape 6 (`SetEnv`, push, « mettre à jour »).
+
 ## Le chemin d'une modification
 
 ```mermaid
 flowchart TD
-    A["1. Env de dev : branche nom-court<br/>code, test, migration datée<br/>jamais codeVersion.json"]
-    B["2. Banc d'essai<br/>doit être vert"]
-    C["3. GitHub : la branche<br/>git push"]
-    D["4. Env de test<br/>SetEnv SB_UPDATE_BRANCH nom-court<br/>bouton « mettre à jour » à chaque push"]
-    E["5. Se mettre à jour sur main<br/>git merge origin/main, retester"]
-    F["6. Fusion dans main<br/>décidée par un mainteneur<br/>les serveurs ne voient rien"]
-    G["7. Sur main : codeVersion.json + 1<br/>commit, push"]
-    H["8. Release vN publiée sur ce commit<br/>la bannière apparaît sur TOUS les serveurs"]
-    I["9. Serveur pilote<br/>clic « mettre à jour »"]
-    J["10. Serveur principal<br/>clic « mettre à jour »<br/>surveiller le prochain changement de garde"]
-    K["11. PASSATION.md à jour<br/>branche supprimée"]
+    A["1 à 3. Env de dev : branche nom-court<br/>code, test, migration datée<br/>jamais codeVersion.json"]
+    B["4. Banc d'essai<br/>doit être vert"]
+    C["5. GitHub : la branche<br/>git push"]
+    D["6. Env de test<br/>SetEnv SB_UPDATE_BRANCH nom-court<br/>bouton « mettre à jour » à chaque push"]
+    E["7. Se mettre à jour sur main<br/>git merge origin/main, retester"]
+    F["8. Relire le diff<br/>git diff origin/main"]
+    G["9. Fusion dans main<br/>décidée par un mainteneur<br/>les serveurs ne voient rien"]
+    H["10. Sur main : codeVersion.json + 1<br/>commit, push"]
+    I["10. Release vN publiée sur ce commit<br/>la bannière apparaît sur TOUS les serveurs"]
+    J["11. Serveur pilote<br/>clic « mettre à jour »"]
+    K["11. Serveur principal<br/>clic « mettre à jour »<br/>surveiller le prochain changement de garde"]
+    M["11. PASSATION.md à jour<br/>branche supprimée"]
     A --> B --> C --> D
     D -- "un problème" --> A
-    D -- "ça marche" --> E --> F --> G --> H --> I --> J --> K
+    D -- "ça marche" --> E --> F --> G --> H --> I --> J --> K --> M
     classDef poste fill:#e8f1fb,stroke:#2e6da4
     classDef github fill:#eef7ee,stroke:#3c8d3c
     classDef serveurs fill:#fdecea,stroke:#c0392b,stroke-width:2px
-    class A,B,D poste
-    class C,E,F,G github
-    class H,I,J serveurs
-    class K github
+    class A,B,D,F poste
+    class C,E,G,H,M github
+    class I,J,K serveurs
 ```
 
-En bleu : sur son poste, personne d'autre ne voit rien. En vert : sur GitHub, visible des autres développeurs, sans
-effet sur les serveurs. **En rouge : ce qui touche les vrais serveurs.** La publication de la release (8) est le seul
+Les numéros sont ceux des étapes décrites plus bas. En bleu : sur son poste, personne d'autre ne voit rien. En vert : sur GitHub, visible des autres développeurs, sans
+effet sur les serveurs. **En rouge : ce qui touche les vrais serveurs.** La publication de la release (10) est le seul
 geste qui fait apparaître la bannière, et n'importe quel admin peut alors cliquer.
 
 ## L'idée en trois phrases
@@ -80,8 +102,9 @@ Le nom décrit le sujet (`champ-delai`, `correctif-affichage`). Une branche = **
   de serveur réel dans un guide suivi par git (les prénoms des mainteneurs sont permis).
 - On ne touche pas à la liste « Ne bougent jamais » de `CONVENTIONS.md` (section 8).
 - **On ne touche pas** à `codeVersion.json`.
-- Une phrase nouvelle à l'écran : sa traduction anglaise s'ajoute à la main dans
+- Une phrase nouvelle ou retouchée à l'écran : sa traduction anglaise s'ajoute à la main dans
   `src/languages/locale/en_US/LC_MESSAGES/switchboard.po`, puis `msgfmt --check -o switchboard.mo switchboard.po`.
+  On ne lance pas `updatelangscript.sh` pour l'instant (`CONVENTIONS.md`, section 11).
 
 ### 3. S'il faut changer la base de données
 - On ajoute **un fichier** dans `src/updatejson/migrations/`, nommé `AAAAMMJJ-HHMM-description.sql`
@@ -100,7 +123,8 @@ Le nom décrit le sujet (`champ-delai`, `correctif-affichage`). Une branche = **
 ```bash
 SwitchBoard/tests/banc/lancer.sh
 ```
-Docker est requis, compter environ 6 minutes. **Il doit être vert** avant toute fusion. On lit son résultat avant de
+Docker est requis, compter environ 6 minutes. Si la modification contient du SQL, ajouter `--mariadb 10.11` (la version
+du serveur pilote). **Il doit être vert** avant toute fusion. On lit son résultat avant de
 commiter.
 
 ### 5. Pousser la branche
@@ -111,8 +135,8 @@ git push -u origin nom-court
 reprendre. Les serveurs ne voient rien : ils suivent la dernière release publiée.
 
 ### 6. Essayer dans l'env de test avec la mise à jour automatique
-Une seule fois, dans le `.htaccess` de l'env de test : `SetEnv SB_UPDATE_BRANCH nom-court`.
-Ensuite, à chaque `git push` :
+On ajoute une ligne dans le `.htaccess` de l'env de test : `SetEnv SB_UPDATE_BRANCH nom-court` (le nom de sa branche). Elle
+reste en place d'un push à l'autre, jusqu'à la fin de l'essai (voir plus bas). Ensuite, à chaque `git push` :
 1. Recharger la console d'administration. La bannière apparaît dès que la branche a un nouveau commit ; une ligne
    « Mode de développement » rappelle que la ligne `SetEnv` est là.
 2. Cliquer sur « Oui, mettre à jour ».
@@ -150,7 +174,8 @@ git switch main && git pull && git merge --ff-only nom-court && git push origin 
 Plusieurs branches peuvent être fusionnées avant une même release.
 
 ### 10. Publier la release
-Une seule personne à la fois, **après l'avoir annoncé sur Signal**, sur un `main` à jour :
+Une seule personne à la fois, **après l'avoir annoncé sur Signal**, sur un `main` à jour. Avant de commencer : le banc
+est vert sur ce `main`, et la version a été essayée dans l'env de test (`ReadmeMajAuto.md`).
 1. Monter le numéro dans `src/updatejson/codeVersion.json` (dernier + 1), et nulle part ailleurs ; commiter, pousser.
 2. Publier la release **sur ce commit, avant toute autre fusion**, pas pendant une minute 0 (le cron de sonnerie
    bloque la mise à jour) :

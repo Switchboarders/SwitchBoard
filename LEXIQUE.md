@@ -53,7 +53,8 @@ Cette règle ne voit que les entrées du serveur où elle s'exécute.
 
 **Groupe de sonnerie**
 : Les numéros des répondants de garde (au plus 4) qui sonnent en même temps quand quelqu'un appelle le DID.
-  SwitchBoard le met à jour selon l'agenda de garde.
+  SwitchBoard le met à jour selon l'agenda de garde. Le « 4 » est une limite de voip.ms : le code ne la contrôle pas, et ce que
+  voip.ms fait au-delà n'a pas été vérifié.
 
 **Répondant**
 : Personne de garde inscrite à l'agenda, dont le numéro est placé dans le groupe de sonnerie.
@@ -65,7 +66,8 @@ Cette règle ne voit que les entrées du serveur où elle s'exécute.
 ## La surveillance
 
 **Passage**
-: Une exécution d'un cron, qui traite chaque comité abonné une fois. Le cron de sonnerie fait un passage aux 10 minutes.
+: Une exécution d'un cron, qui traite chaque comité abonné une fois. Le cron de sonnerie fait un passage toutes les 10 minutes sur le serveur principal (Docker) et toutes les 15 minutes sur le
+  serveur pilote (cPanel).
 
 **Comité en échec**
 : Comité dont le groupe de sonnerie n'a pas pu être mis à jour à ce passage : voip.ms a refusé le groupe ou n'a pas

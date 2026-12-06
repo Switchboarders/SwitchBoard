@@ -19,7 +19,7 @@ relue dans cet esprit.
 ### Proposer une modification
 
 1. Une branche partie de `main`, un sujet par branche.
-2. Le banc d'essai doit être vert : `SwitchBoard/tests/banc/lancer.sh` (Docker requis, environ 7
+2. Le banc d'essai doit être vert : `SwitchBoard/tests/banc/lancer.sh` (Docker requis, environ 6
    minutes). Il ne touche aucun vrai service. Ajoutez `--mariadb 10.11` si la modification contient
    du SQL.
 3. Un bogue corrigé reçoit un test qui l'aurait attrapé.
@@ -53,7 +53,7 @@ calendar. **That line must never go down.** Every contribution is reviewed with 
 ### Proposing a change
 
 1. A branch from `main`, one topic per branch.
-2. The test bench must pass: `SwitchBoard/tests/banc/lancer.sh` (needs Docker, about 7 minutes). It
+2. The test bench must pass: `SwitchBoard/tests/banc/lancer.sh` (needs Docker, about 6 minutes). It
    never touches a real service. Add `--mariadb 10.11` if the change contains SQL.
 3. A fixed bug gets a test that would have caught it.
 4. Don't change the version number: a maintainer sets it when publishing the release.

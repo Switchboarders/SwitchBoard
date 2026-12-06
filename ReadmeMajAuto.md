@@ -2,7 +2,7 @@ Mise à Jour Automatique
 
 Initial : 2025-10-02
 
-modifié : 2026-12-04 (version par release)
+modifié : 2026-12-06 (compte autorisé pour `miseajour.php`)
 
 # <span id="anchor"></span>Introduction :
 
@@ -91,7 +91,7 @@ Le serveur web peut garder l'ancien code en mémoire quelques secondes : voir la
 
 # Mise à jour par SSH:
 
-`php src/miseajour.php` fait le même travail que le bouton de la console, à partir de la racine d'installation. Ce script refuse de tourner par le web, même avec la clé de cron, et sous root : sous Docker, `docker exec` entre en root par défaut, il faut donc passer par `docker exec -u www-data <conteneur php> php <chemin>/src/miseajour.php`.
+`php src/miseajour.php` fait le même travail que le bouton de la console, à partir de la racine d'installation. Ce script refuse de tourner par le web, même avec la clé de cron, sous root, et sous tout compte autre que le propriétaire de `src/` (le nouveau `src/` appartiendrait sinon à quelqu'un d'autre, et les crons et le portail ne pourraient plus y écrire) : sous Docker, `docker exec` entre en root par défaut, il faut donc passer par `docker exec -u www-data <conteneur php> php <chemin>/src/miseajour.php`.
 
 Sur cPanel, le `php` par défaut peut être trop ancien : appelez le bon, p. ex. `/opt/cpanel/ea-php84/root/usr/bin/php src/miseajour.php`.
 

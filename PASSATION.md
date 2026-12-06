@@ -44,13 +44,7 @@ Dernier état connu des serveurs :
 - Un troisième serveur, jamais mis à jour depuis son installation, doit disparaître : **ne pas y lancer de mise à jour** (il n'est pas passé par la v140).
 - **Incident du 2026-11-12, hors du code, terminé** : le serveur principal n'atteignait plus `outlook.office.com` ni `smtp.office365.com`
   depuis 12 h 50 (heure de l'Est) ; les agendas chez Microsoft tournaient sur leur cache et les courriels sortants échouaient. C'était la panne mondiale de
-  Microsoft 365 (impact principal du 2026-11-12, 16 h 20 UTC, au 2026-11-13, 16 h 10 UTC). Les rapports mensuels du 1er décembre sont partis, sauf un
-  (voir ci-dessous).
-- **Envois ratés depuis** (`logs/courriellog.txt` du serveur principal) : aucune panne, des **adresses vides** (le journal écrit alors
-  `envoi impossible à «  »`, guillemets vides). Le rapport des coûts par DID d'un compte principal, le 2026-12-01 : son adresse de rapports était
-  vide ; remplie, puis rapport renvoyé. Deux « Rapport d'erreur » le 2026-11-17 et le 2026-11-23 : alertes au compte n° 46, sans adresse,
-  qui ne sont parties nulle part (on ne sait plus ce qu'elles signalaient : les journaux sont raccourcis). **À décider entre mainteneurs** : ce compte
-  semble un compte de test, abonné seulement à la mise à jour de SBChat ; lui faut-il une adresse ?
+  Microsoft 365 (impact principal du 2026-11-12, 16 h 20 UTC, au 2026-11-13, 16 h 10 UTC). Les rapports mensuels du 1er décembre sont partis.
 - **Rapport des coûts par DID faux depuis sa création (juillet 2026), corrigé en v143** : tout crédit autre qu'une recharge par carte (PayPal, solde
   d'un ancien compte versé au compte principal) était compté comme un frais partagé entre les DID. En novembre : 24.38 $ de trop par DID sur un compte
   principal de 7 DID (181.83 $ au lieu de 11.35 $), 30 $ de trop pour un comité autonome. Le 2026-12-04 : un mot d'excuse envoyé aux comptes touchés,
@@ -113,7 +107,7 @@ archive. Ordre à suivre, chaque étape faite avant la suivante :
 6. **Renommer le dépôt privé** en `SwitchBoard-archive` ; il garde ses issues et reste privé.
 7. **Créer le dépôt public** `Switchboarders/SwitchBoard`, vide, et y pousser le dépôt préparé (`main`). Branche par défaut : `main`.
 8. **Réglages du dépôt public**, posés avant la première poussée : `main` ne peut être ni supprimée ni écrasée (poussée forcée), et
-   aucune autre branche ne peut être créée. Un ancien clone ne peut donc rien y pousser par erreur (son historique n'a aucun lien avec
+   aucune autre branche ne peut être créée (sauf aux admins du dépôt). Un ancien clone ne peut donc rien y pousser par erreur (son historique n'a aucun lien avec
    `main`). Puis : signalement privé de vulnérabilités (onglet *Security*), détection des secrets avec blocage à la poussée, alertes
    Dependabot.
 9. **Vérifier** (fait : serveur principal, clone sans identifiants, banc d'installation sans jeton contre le dépôt public, 76 vérifications sur 76) : le banc d'essai passe sur GitHub ; sur chaque serveur, la console montre « disponible sur GitHub » avec le bon numéro
@@ -128,7 +122,7 @@ archive. Ordre à suivre, chaque étape faite avant la suivante :
 1. **Une branche locale** partie de `main` : `git switch main && git pull && git switch -c nom-court`. Les admins du dépôt poussent
    leur branche sur le dépôt (`git push -u origin nom-court`) ; un développeur qui n'est pas admin ne peut pas en créer : il passe par
    une copie (fork).
-2. **Le banc d'essai** : `SwitchBoard/tests/banc/lancer.sh` (Docker requis ; MariaDB 12 par défaut, environ 5 minutes). Il doit être **vert avant toute
+2. **Le banc d'essai** : `SwitchBoard/tests/banc/lancer.sh` (Docker requis ; MariaDB 12 par défaut, environ 6 minutes). Il doit être **vert avant toute
    fusion** ; on ajoute `--mariadb 10.11` **seulement si la version contient du SQL**. Les défauts déjà connus sont marqués `connu()` et ne rendent pas le banc rouge.
    Un changement qui ne doit rien changer à l'écran ou aux requêtes de voip.ms se prouve par les références (`reference/`) : elles restent identiques.
    Ne jamais enchaîner le banc et un commit sans lire le code de sortie du banc.
@@ -155,8 +149,8 @@ archive. Ordre à suivre, chaque étape faite avant la suivante :
 - Aucun secret dans le dépôt, les journaux ou les messages : un mot de passe API voip.ms apparaît dans l'URL des appels ; ne jamais afficher une URL
   d'appel, masquer les numéros de téléphone dans tout ce qu'on cite. Aucun nom de famille, adresse ni nom de serveur réel dans un guide suivi par Git (les prénoms des mainteneurs sont permis).
 - **Une release publiée fait apparaître la bannière de mise à jour sur tous les serveurs**, et n'importe quel admin peut cliquer.
-  Ne publier que si on est prêt à l'installer (et pas pendant une minute 0 : le cron de sonnerie bloque la mise à jour). Tant qu'aucune
-  release n'est publiée, c'est la fusion dans `main` qui la fait apparaître. **Ne pas supprimer une release publiée** : on en publie une plus
+  Ne publier que si on est prêt à l'installer (et pas pendant une minute 0 : le cron de sonnerie bloque la mise à jour). Une fusion dans
+  `main` ne fait rien apparaître. **Ne pas supprimer une release publiée** : on en publie une plus
   récente. La mise à jour ne fait jamais reculer un serveur (depuis la v145).
 
 ## Accès (hors dépôt)
@@ -165,7 +159,7 @@ Cette liste dit **de quoi on a besoin**, pas où le trouver.
 
 | Besoin | Pour quoi |
 |---|---|
-| Docker et Git sur le poste, droit de pousser sur `main` | Écrire le code, lancer le banc, fusionner |
+| Docker et Git sur le poste, droit de pousser sa branche (et sur `main`, pour un mainteneur) | Écrire le code, lancer le banc, fusionner |
 | Console d'administration des 2 serveurs | Installer une version (le serveur principal exige une 2FA envoyée par courriel) |
 | SSH du serveur principal (Docker) | Lire les journaux des crons, vérifier un changement de garde |
 | Accès au serveur pilote (cPanel, SSH) | Installer et vérifier d'abord là |

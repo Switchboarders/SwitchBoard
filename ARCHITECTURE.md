@@ -44,7 +44,7 @@ l'extérieur (`echo`, `$_GET`, `$_POST`) ; le SQL reste dans `DatabaseManager`.
   répondants, `TraitementComite` : le passage d'un comité), `chat/` (client SwitchBoard Chat et MAS, rappels, noms Matrix),
   `donnees/` (`DatabaseManager`, et `DumpBD` qui écrit la sauvegarde de la BD : les seules classes qui parlent SQL), `rapports/` (statistiques, coûts des DID, comparaison des coûts
   entre comptes, taux de change), `systeme/` (mise à jour, journaux, alertes, bilan d'un passage, chiffrement, fichiers, courriel,
-  signal de vie), `portail/` (la table des routes, la langue et les informations de l'utilisateur).
+  signal de vie, `Migrations` : la lecture et la comparaison des fichiers de migration), `portail/` (la table des routes, la langue et les informations de l'utilisateur).
 - **Les anciens noms** (v134) : `CryptoManager` → `Chiffrement`, `FileManager` → `Fichiers`, `LogManager` → `JournalDeTache`,
   `EmailManager` → `Courriel`, `DeadManSwitchManager` → `SignalDeVie`, `LanguageManager` → `Langue`, `UserInformations` →
   `InformationsUtilisateur`, `SB_Chat` → `ClientSwitchBoardChat`, `CalendarManager` → `TraitementComite`, `ExchangeRateManager` → `TauxDeChange`,
@@ -82,7 +82,7 @@ L'ancien système (`dbVersion.json` et la ligne `db version`) est retiré depuis
 
 ## Les passages automatiques
 
-Le cron de sonnerie (`refreshallringgroups.php`) passe toutes les 10 à 15 minutes : pour chaque comité, il lit l'agenda,
+Le cron de sonnerie (`refreshallringgroups.php`) passe toutes les 10 minutes sur le serveur principal et toutes les 15 minutes sur le pilote : pour chaque comité, il lit l'agenda,
 compare à la liste conservée et ne parle à voip.ms que s'il y a un changement. Il prend le verrou `config/locks/refreshallringgroups.lock`, puis
 un verrou par comité (`sonnerie-comite-<id>.lock`, `flock`, libéré par le noyau même si le processus meurt) : la page
 « Forcer » et le cron ne mettent jamais le même comité à jour en même temps. Un comité qui échoue n'arrête pas les autres. Le
@@ -93,7 +93,10 @@ problème (`CONVENTIONS.md`, section 6). Les rappels, les rapports mensuels et l
 
 `miseajour.php` (SSH) ou le bouton de la console installent la dernière version : la dernière « release » publiée du dépôt public, ou,
 tant qu'aucune n'est publiée, la branche `main` (`BRANCHE_POUR_MAJ`) ; si GitHub ne peut pas dire quelle est la dernière release, rien
-n'est installé. Elle est demandée sans jeton (un jeton GitHub est facultatif ; refusé, il est ignoré et la
+n'est installé. **La mise à jour ne fait jamais reculer un serveur** : une release plus ancienne que la version installée (une release
+supprimée, par exemple) est refusée, et un retour arrière voulu passe par `jobRestore.php`. Pour essayer une branche dans un env de test,
+`SB_UPDATE_BRANCH` fait suivre une branche de développement au lieu de la release : on compare alors le commit, pas le numéro
+(jamais en production ; `ReadmeMajAuto.md`). Elle est demandée sans jeton (un jeton GitHub est facultatif ; refusé, il est ignoré et la
 console le dit). Tout est téléchargé et vérifié dans
 `download/` avant de toucher à l'installation, le code et la BD sont sauvegardés dans `backups/<date>/`, `src/` est remplacé
 par un renommage, puis les migrations passent une à une. Une panne avant le remplacement laisse l'ancien code en marche.
@@ -103,7 +106,7 @@ Après le remplacement, l'ancien code (en mémoire) ne charge plus rien depuis l
 
 ## Le banc d'essai
 
-`SwitchBoard/tests/banc/lancer.sh` (environ 5 minutes, Docker) construit l'image du serveur principal, y met l'application
+`SwitchBoard/tests/banc/lancer.sh` (environ 6 minutes, Docker) construit l'image du serveur principal, y met l'application
 telle quelle et de **faux services** (voip.ms, GitHub, agendas, Banque du Canada, signal de vie, SwitchBoard Chat, MAS, Microsoft, Google, courriel) sur
 un réseau sans sortie : aucun test ne peut toucher un vrai service ni envoyer un vrai message. Un scénario par domaine (sonnerie,
 rappels, rapports, portail, mise à jour, journaux, sauvegardes, alertes, installation neuve...). Il garde aussi des **références** suivies

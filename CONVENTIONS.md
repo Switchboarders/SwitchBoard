@@ -41,7 +41,8 @@ jour.
 - Pas de SQL hors de `DatabaseManager`.
 - Pas de `echo`, `die`, `$_GET`, `$_POST` ni HTML dans une classe de module : seules les entrées parlent à l'extérieur.
 - Une classe par fichier. Les dépendances passent par le constructeur.
-- Le banc d'essai vérifiera ces règles par un `grep`.
+- Le banc d'essai ne contrôle ces règles que pour `MiseAJour` et `Routes` (scénarios 32 et 41) : pour les autres modules, c'est à
+  celui qui écrit et à celui qui relit de les faire respecter.
 
 *Pourquoi :* une classe qui écrit à l'écran ou lit la requête ne peut plus être testée seule ni réutilisée par un cron.
 
@@ -117,7 +118,7 @@ problèmes. Mais une panne qui dure ou un bogue de code ne doivent pas rester in
   corriger, on en ajoute une nouvelle.
 - Deux migrations écrites en même temps, dans deux branches, doivent pouvoir s'appliquer dans n'importe quel ordre.
 - **Renommer ou retirer une colonne prend deux versions** : la première cesse de l'utiliser, la seconde la retire.
-- La structure de départ du banc d'essai n'est jamais modifiée : on ajoute des migrations.
+- Le point de départ des migrations (`commun/depart-migrations-par-nom.sql`) n'est jamais modifié : on ajoute des migrations.
 
 ## 8. Ce qui ne bouge jamais
 
@@ -131,15 +132,14 @@ Sans décision explicite des mainteneurs, on ne renomme ni ne déplace :
 - le chemin `SwitchBoard/src/` dans le dépôt ;
 - le nid `Docker/web` et les permissions dans le conteneur Docker.
 
-Aucun fichier ni dossier nommé `backups` dans `src/` : `recurse_copy()`, qui sert aux sauvegardes de `jobBackup.php`,
-l'ignore à n'importe quelle profondeur.
+Aucun fichier ni dossier nommé `backups` dans `src/` : `recurse_copy()` (méthode de `Fichiers`, qui sert aux sauvegardes de
+`jobBackup.php`) l'ignore à n'importe quelle profondeur.
 
 *Pourquoi :* les serveurs, les crons et la mise à jour automatique dépendent de ces chemins précis.
 
 ## 9. Tests
 
-- Le banc d'essai (voir `ARCHITECTURE.md`) doit être vert avant toute fusion. Tant qu'il n'existe pas, c'est
-  `SwitchBoard/tests/run_tests.sh` qui doit passer.
+- Le banc d'essai (voir `ARCHITECTURE.md`) doit être vert avant toute fusion.
 - Chaque bogue corrigé reçoit un test qui l'aurait attrapé.
 - Les tests se lancent dans le banc, pas sur un serveur réel. Aucun test ne touche un vrai service, sauf
   `tests/banc/reel/essai_voipms.py`, lancé seulement sur demande : l'application elle-même ne tourne jamais sur un
@@ -163,9 +163,11 @@ l'ignore à n'importe quelle profondeur.
 ## 11. Traductions et documentation
 
 - Toute chaîne visible est encadrée par `_()`.
-- Régénérer les traductions : `cd SwitchBoard/src && ../updatelangscript.sh` (le script utilise des chemins relatifs
-  à `src/`). Puis traduire les nouvelles chaînes dans le `.po` en_US, retirer les marques `#, fuzzy` posées par msgmerge
-  sur ces chaînes (ce sont des traductions devinées, souvent fausses), et recompiler avec `msgfmt`. Sous Docker, le
-  conteneur redémarre pour voir les nouveaux `.mo`.
+- Une phrase nouvelle ou retouchée : sa traduction anglaise s'ajoute **à la main** dans
+  `src/languages/locale/en_US/LC_MESSAGES/switchboard.po`, puis on recompile : `msgfmt --check -o switchboard.mo switchboard.po`.
+  Sous Docker, le conteneur redémarre pour voir les nouveaux `.mo`.
+- **On ne lance pas `updatelangscript.sh`** pour l'instant : les fichiers de traduction ont du retard sur le code (environ 230 phrases
+  sans traduction anglaise), et la régénération met de côté des traductions dont la phrase a été retouchée dans le code. Le retard se
+  règle à part, en une seule fois.
 - **Fin de chantier :** faire remonter dans la documentation ce qui reste vrai, archiver le déroulement (daté, court,
   figé), et **retirer autant qu'on ajoute**. Un guide suivi par Git ne contient ni donnée personnelle ni nom réel.
