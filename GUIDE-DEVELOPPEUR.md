@@ -85,10 +85,15 @@ Le nom décrit le sujet (`champ-delai`, `correctif-affichage`). Une branche = **
 
 ### 3. S'il faut changer la base de données
 - On ajoute **un fichier** dans `src/updatejson/migrations/`, nommé `AAAAMMJJ-HHMM-description.sql`
-  (par exemple `20261127-1030-champ-delai.sql`).
+  (par exemple `20261127-1030-champ-delai.sql`). La date et l'heure viennent de l'horloge au moment de créer le
+  fichier (`date +%Y%m%d-%H%M`), jamais d'une valeur devinée.
+- **Le nom est le rang du fichier** : les migrations s'appliquent dans l'ordre alphabétique des noms, pas dans l'ordre
+  des envois. Plusieurs migrations d'une même branche s'appliquent donc dans l'ordre où on les a créées. Une migration qui
+  dépend d'une autre porte un nom plus tardif que la sienne.
 - On ne modifie **jamais** un fichier de migration déjà fusionné : on en crée un nouveau.
 - La migration doit rester valide même si une autre migration, écrite par quelqu'un d'autre, s'applique avant ou
-  après la sienne.
+  après la sienne : l'ordre est sûr à l'intérieur de sa propre suite, mais seulement approximatif entre développeurs
+  (leurs horloges ne sont pas synchronisées).
 - Une instruction SQL par fichier, ajouts seulement, tout `NOT NULL` avec un `DEFAULT` (`CONVENTIONS.md`, section 7).
 
 ### 4. Lancer le banc d'essai

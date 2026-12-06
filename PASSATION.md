@@ -7,8 +7,11 @@ dans ce fichier : ces informations passent par un autre canal.
 
 ## Qui a la main
 
-**Une seule personne à la fois** travaille sur le code (sinon : deux numéros de version, des fusions qui se chevauchent, des
-installations en double). Celui qui prend la main ajoute une ligne ici, dans un commit à part ; celui qui la rend, une ligne aussi.
+Plusieurs personnes peuvent travailler en même temps, **chacune dans sa branche** (`GUIDE-DEVELOPPEUR.md`) : une branche ne
+touche jamais au numéro de version, et chaque migration est un fichier de nom distinct. Ce qui reste à **une seule personne à la
+fois** : publier une release (sinon : deux numéros de version, des installations en double). Elle l'annonce d'abord sur Signal, puis
+la publie sur un `main` à jour. Celui qui publie une release ajoute une ligne ici, dans un commit à part ; de même, celui qui
+reprend le travail d'un autre mainteneur, et celui qui le rend.
 
 | Date | Dernier état connu |
 |---|---|
@@ -122,8 +125,9 @@ archive. Ordre à suivre, chaque étape faite avant la suivante :
 
 ## Une modification, pas à pas
 
-1. **Une branche locale** partie de `main` : `git switch main && git pull && git switch -c nom-court`. Le dépôt public n'accepte
-   aucune autre branche que `main` : une branche à partager passe par une copie (fork).
+1. **Une branche locale** partie de `main` : `git switch main && git pull && git switch -c nom-court`. Les admins du dépôt poussent
+   leur branche sur le dépôt (`git push -u origin nom-court`) ; un développeur qui n'est pas admin ne peut pas en créer : il passe par
+   une copie (fork).
 2. **Le banc d'essai** : `SwitchBoard/tests/banc/lancer.sh` (Docker requis ; MariaDB 12 par défaut, environ 5 minutes). Il doit être **vert avant toute
    fusion** ; on ajoute `--mariadb 10.11` **seulement si la version contient du SQL**. Les défauts déjà connus sont marqués `connu()` et ne rendent pas le banc rouge.
    Un changement qui ne doit rien changer à l'écran ou aux requêtes de voip.ms se prouve par les références (`reference/`) : elles restent identiques.

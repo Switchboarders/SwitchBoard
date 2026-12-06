@@ -105,6 +105,12 @@ problèmes. Mais une panne qui dure ou un bogue de code ne doivent pas rester in
 - Ajouts seulement. Tout `NOT NULL` reçoit un `DEFAULT`.
 - Une migration est un fichier de `src/updatejson/migrations/`, nommé `AAAAMMJJ-HHMM-description.sql` (date et heure de son
   écriture, minuscules, sans accents) : voir le `README.md` du dossier et `ReadmeMajAuto.md`.
+- **Le nom d'une migration est son rang dans la file** : la mise à jour applique les fichiers dans l'ordre alphabétique
+  des noms, et non dans l'ordre des commits ou des envois. Donc :
+  - la date et l'heure du nom viennent de l'horloge, au moment de créer le fichier : `date +%Y%m%d-%H%M`. **Jamais une
+    date ou une heure devinée** (un assistant n'a pas d'horloge : il lance la commande) ;
+  - une migration qui dépend d'une autre porte un nom plus tardif que la sienne ;
+  - on ne copie pas le nom d'un ancien fichier : il garderait son ancienne date.
 - Une instruction SQL par fichier : MariaDB ne défait pas le SQL de structure, et un fichier à plusieurs instructions
   peut s'arrêter à moitié.
 - **Une migration appliquée ne se modifie jamais** (la mise à jour refuse un fichier dont l'empreinte a changé) : pour la

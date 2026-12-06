@@ -23,7 +23,7 @@ relue dans cet esprit.
    minutes). Il ne touche aucun vrai service. Ajoutez `--mariadb 10.11` si la modification contient
    du SQL.
 3. Un bogue corrigé reçoit un test qui l'aurait attrapé.
-4. Ne changez pas le numéro de version : il est donné par un mainteneur à la fusion.
+4. Ne changez pas le numéro de version : un mainteneur le donne au moment de publier la release.
 5. Ouvrez une demande de fusion (pull request) vers `main` en disant ce qui change pour les comités.
 
 ### Licence des contributions
@@ -56,7 +56,7 @@ calendar. **That line must never go down.** Every contribution is reviewed with 
 2. The test bench must pass: `SwitchBoard/tests/banc/lancer.sh` (needs Docker, about 7 minutes). It
    never touches a real service. Add `--mariadb 10.11` if the change contains SQL.
 3. A fixed bug gets a test that would have caught it.
-4. Don't change the version number: a maintainer sets it when merging.
+4. Don't change the version number: a maintainer sets it when publishing the release.
 5. Open a pull request against `main`, saying what changes for the committees.
 
 ### License of contributions
