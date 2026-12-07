@@ -1,7 +1,8 @@
-# Chantier Versions : plan de travail
+# Chantier Versions, novembre-décembre 2026 (archive)
 
-> **Statut : étapes 1 et 2 (v140) et nettoyage 2e (v141, commit `fa41a07`, le 2026-12-01) fusionnés et installés sur le pilote et le principal. Changement de garde réel en v141 bien passé. Reste : l'étape 3 (releases).** Ce fichier est la seule référence du chantier. Chaque tâche met
-> son état à jour au début et à la fin. Le guide `GUIDE-DEVELOPPEUR.md` décrit le fonctionnement visé.
+Document figé, dossier fermé le 2026-12-07 en v145. Il garde le déroulement et les décisions ; ce qui reste vrai est dans
+`ReadmeMajAuto.md`, `GUIDE-DEVELOPPEUR.md`, `CONVENTIONS.md` et `PASSATION.md`. Les mentions de « ce fichier » ou
+de « tâche à venir » plus bas datent du chantier.
 
 ## But
 

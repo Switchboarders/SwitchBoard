@@ -31,7 +31,7 @@ dans un commit à part ; de même, celui qui reprend le travail d'un autre maint
 
 Le code est en **v145**, sur `main` du dépôt public et dans la release `v145`, et les deux serveurs aussi. **Depuis le 2026-12-04, les serveurs suivent la dernière release publiée** : une fusion dans `main` ne les atteint plus (`ReadmeMajAuto.md`, « Les releases »). L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
 La BD n'a plus de numéro de version : ses changements sont des migrations par nom (`ReadmeMajAuto.md`, « Les migrations de la BD »).
-**Chantier en cours : « Chantier Versions »** (plusieurs développeurs sans conflit de numéros ni de migrations). Les étapes 1 à 3 sont faites ; restent les essais réels des releases sur l'env de test et la fin du chantier. Tout est dans `CHANTIER-VERSIONS.md`.
+**Chantier Versions** (plusieurs développeurs sans conflit de numéros ni de migrations) : **terminé le 2026-12-07**. Le déroulement et les décisions sont dans `archives/CHANTIER-VERSIONS-2026-12.md`.
 Dernier état connu des serveurs :
 - **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v145 installée le 2026-12-04** par un mainteneur, par la release `v145` (console : « Version 145 : à jour »). Les crons appellent le PHP par son chemin complet : ils marchent sans changement.
 - **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v145 installée le 2026-12-04** par la release `v145` (v144 le même soir : premier clic tombé à la minute 0 : refusé par le verrou de la sonnerie, sans rien changer, comme prévu ;

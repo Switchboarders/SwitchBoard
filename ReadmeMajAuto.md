@@ -185,7 +185,7 @@ son propre dépôt :
 
 Jusqu'à la v139, la BD avait un compteur (`db version`) et chaque version ajoutait une entrée à `dbVersion.json`. La v140
 (version « pont ») a créé la table `migrations_appliquees` et installé le moteur actuel ; la v141 a retiré l'ancien système
-(`CHANTIER-VERSIONS.md`).
+(`archives/CHANTIER-VERSIONS-2026-12.md`).
 
 Conséquences :
 

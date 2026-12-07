@@ -182,13 +182,3 @@ Un problème en production qui ne peut pas attendre :
   plus récente.
 - Le téléphone de garde ne doit jamais être cassé. Au moindre doute sur voip.ms, la sonnerie, la mise à jour ou les droits
   d'accès : on s'arrête et on demande.
-
-## Ce qui a changé avec le Chantier Versions
-
-| Sujet | Avant (jusqu'à la v139) | Depuis (v140 à v145) |
-|---|---|---|
-| Numéro de version | Monté dans chaque branche (`codeVersion.json` et `dbVersion.json` ensemble) | Donné une seule fois, à la publication de la release (`codeVersion.json` seulement) |
-| Test par le bouton du portail | Il faut un numéro plus haut sur la branche | La bannière suit l'empreinte du commit (SHA) |
-| Migration SQL | Entrée numérotée dans `dbVersion.json` | Fichier daté, suivi dans une table de la base |
-| Bannière chez les serveurs | À chaque fusion dans `main` | À chaque release publiée |
-| Release plus ancienne que la version installée | — | Aucune bannière ; la mise à jour refuse de reculer |
