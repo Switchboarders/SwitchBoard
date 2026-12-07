@@ -142,7 +142,8 @@ code installé à celui de la dernière release (en mode `SB_UPDATE_BRANCH`, le 
 # Les releases:
 
 Les serveurs suivent la **dernière release publiée** du dépôt public. Tant qu'aucune n'est publiée, ils suivent la
-branche `main` (`BRANCHE_POUR_MAJ`) : ce repli est gardé pendant la transition (`CHANTIER-VERSIONS.md`, décision 6).
+branche `main` (`BRANCHE_POUR_MAJ`) : ce repli est voulu, il sert surtout à un fork qui démarre sans release. Dès qu'une
+release existe, il ne joue plus.
 
 - **Fusionner dans `main` ne change rien pour les serveurs** dès qu'une release existe. C'est la publication d'une
   release qui fait apparaître la bannière, **sur tous les serveurs en même temps** : n'importe quel admin peut cliquer. Ne publier que si l'on est prêt à l'installer.
@@ -169,6 +170,17 @@ release publiée** : la précédente redeviendrait la dernière. La mise à jour
 (depuis la v145) : la console n'offre alors rien et affiche « version publiée : N, plus ancienne », et `miseajour.php`
 refuse sans rien toucher. Un retour arrière voulu passe par `jobRestore.php` (« Retour arrière »).
 
+# Faire suivre son propre dépôt (fork):
+
+Par défaut, un fork se met à jour depuis **le dépôt d'origine** et remplacerait son code par celui d'origine. Pour suivre
+son propre dépôt :
+
+- Changer `OWNER_REPOSITORY` et `REPOSITORY_NAME` dans `src/commun/lesconstantes.php`. Dépôt privé : ajouter aussi
+  `$githubtoken` (`config/config.php`).
+- Sans release dans son dépôt, le fork suit sa branche `main` (le repli, voir « Les releases »). Dès qu'il publie une release,
+  il suit les releases : c'est alors son propre développement, et il est responsable de ce qu'il publie
+  (`GUIDE-DEVELOPPEUR.md`, étape 10, « Publier la release »).
+
 # Les serveurs d'avant la v140:
 
 Jusqu'à la v139, la BD avait un compteur (`db version`) et chaque version ajoutait une entrée à `dbVersion.json`. La v140
@@ -185,5 +197,5 @@ Conséquences :
 
 ## <span id="anchor-17"></span>Notes :
 
-1 : la branche de repli est la constante `BRANCHE_POUR_MAJ` (`main`) de \<dossier d’installation\>/src/commun/lesconstantes.php. Elle ne sert que tant qu'aucune release n'est publiée.  
+1 : la branche de repli est la constante `BRANCHE_POUR_MAJ` (`main`) de \<dossier d’installation\>/src/commun/lesconstantes.php (voir « Les releases »).  
 2 : le numéro de version (`codeVersion.json`) est complètement indépendant du nom de la branche sur github!

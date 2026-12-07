@@ -61,7 +61,7 @@ also be provided as an environment variable of the same name in capitals (e.g. `
 | Setting | Purpose |
 |---|---|
 | `$appencryptionkey` | Encrypts stored secrets (voip.ms API password, SwitchBoard Chat/MAS tokens) at rest. **Strongly recommended.** Generate with `php -r "echo base64_encode(random_bytes(32));"`. Losing this key makes existing encrypted secrets unrecoverable — back it up with your database backups. Without it, these secrets remain stored in plaintext (legacy behavior). |
-| `$githubtoken` | Only needed if you fork SwitchBoard into a **private** repository and want the built-in updater to work against it. Public repositories update without any token. |
+| `$githubtoken` | Only needed if you fork SwitchBoard into a **private** repository and want the built-in updater to work against it. Public repositories update without any token. By default a fork updates from the original repository: see « Faire suivre son propre dépôt (fork) » in [ReadmeMajAuto.md](ReadmeMajAuto.md) (in French). |
 | `$cronwebkey` | Only needed if your hosting (e.g. cPanel) can only trigger scheduled tasks via a URL instead of a real CLI cron job. Required as `?key=...` on the batch scripts under `src/*.php`; leave empty if you run them via CLI cron (recommended). |
 | `$modedebug` | Shows PHP errors (server paths, SQL) in the browser instead of only logging them. Development only — never enable in production. |
 | `$sbchatcabundle` | Path to a self-signed certificate to trust for the SwitchBoard Chat / MAS connection. Only needed if that server uses a self-signed certificate. See [Self-signed SBChat certificate](#sbchat-certificate) below. |
@@ -213,7 +213,7 @@ donné par une variable d'environnement du même nom en majuscules (par exemple 
 | Réglage | À quoi il sert |
 |---|---|
 | `$appencryptionkey` | Chiffre les secrets gardés dans la base (mot de passe d'API voip.ms, jetons SwitchBoard Chat et MAS). **Fortement recommandé.** Pour en créer une : `php -r "echo base64_encode(random_bytes(32));"`. Sans cette clé, les secrets déjà chiffrés sont perdus : gardez-la avec vos sauvegardes de la base. Sans elle, ces secrets restent en clair (comportement d'avant). |
-| `$githubtoken` | Seulement pour une copie de SwitchBoard dans un dépôt **privé**, pour que la mise à jour intégrée y ait accès. Un dépôt public se met à jour sans jeton. |
+| `$githubtoken` | Seulement pour une copie de SwitchBoard dans un dépôt **privé**, pour que la mise à jour intégrée y ait accès. Un dépôt public se met à jour sans jeton. Par défaut, une copie se met à jour depuis le dépôt d'origine : voir « Faire suivre son propre dépôt (fork) » dans [ReadmeMajAuto.md](ReadmeMajAuto.md). |
 | `$cronwebkey` | Seulement si l'hébergeur (par exemple cPanel) ne peut lancer les tâches planifiées que par une adresse web, et non par un vrai cron en ligne de commande. Se met en `?key=...` sur les scripts de `src/*.php` ; à laisser vide avec un cron en ligne de commande (recommandé). |
 | `$modedebug` | Affiche les erreurs PHP (chemins du serveur, SQL) dans le navigateur au lieu de seulement les journaliser. Pour le développement seulement ; jamais en production. |
 | `$sbchatcabundle` | Chemin d'un certificat auto-signé à approuver pour la connexion à SwitchBoard Chat / MAS. Seulement si ce serveur utilise un certificat auto-signé. Voir [Certificat SBChat auto-signé](#certificat-sbchat) plus bas. |

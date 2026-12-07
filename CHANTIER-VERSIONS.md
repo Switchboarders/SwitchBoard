@@ -213,7 +213,7 @@ effets de cascade : verts sans y toucher.
 - **À décider à ce moment-là** : le nom de la nouvelle structure figée (son numéro n'a plus de sens avec les
   migrations par nom), et la règle pour un éventuel prochain gel quand des migrations en fichier existeront.
 - **Décidé (Pierre, 2026-12-01)** : la nouvelle structure figée s'appelle `src/commun/depart-migrations-par-nom.sql`
-  (point de départ des migrations par nom ; sans numéro ni date). La règle d'un prochain gel reste à décider.
+  (point de départ des migrations par nom ; sans numéro ni date). **Décidé (Pierre, 2026-12-06)** : aucun prochain gel prévu ; seule la règle de `CONVENTIONS.md` vaut (on ajoute des migrations, le point de départ n'est jamais modifié). Un gel se rediscutera le jour où les installations neuves deviendront lentes ou gênantes ; il demandera que tous les serveurs aient appliqué toutes les migrations avant.
 
 **Critères d'acceptation**
 - Deux migrations de branches différentes, dans les deux ordres possibles, donnent la même base finale (si elles sont
@@ -323,7 +323,9 @@ Le premier défaut (crédits) est corrigé à part, branche `couts-did-credits` 
    prêt. Rien ne bloque Carl techniquement, c'est une convention. On installe d'abord sur le serveur pilote.
 6. ~~Garder ou retirer le repli sur `main`~~ **Décidé** : pendant la transition, sans release publiée, le serveur
    retombe sur `main` comme aujourd'hui (rien n'est jamais bloqué). On pourra le retirer plus tard, une fois la première
-   release publiée et éprouvée.
+   release publiée et éprouvée. **Définitif (Pierre, 2026-12-06)** : le repli est gardé, il sert à un fork qui démarre sans
+   release (retirer coûterait une réécriture du banc, pour un risque rare : toutes les releases supprimées). Voir
+   `ReadmeMajAuto.md`, « Faire suivre son propre dépôt (fork) ».
 7. ~~Une seule personne fusionne à la fois : comment on se coordonne.~~ **Décidé** : un message sur Signal avant de
    fusionner (« je fusionne `nom-de-branche` »). Chacun attend la réponse du précédent avant de remettre sa branche à jour.
 8. ~~Comment prévenir les autres serveurs~~ **Décidé** : Pierre met le serveur pilote en v139 (par la console) avant le pont. Le principal y est déjà.
@@ -345,7 +347,7 @@ Le premier défaut (crédits) est corrigé à part, branche `couts-did-credits` 
 
 - Le comportement de GitHub avec une release en brouillon, en pré-release ou avec un tag annoté : à essayer pour de vrai à
   l'étape 3 (le banc ne fait que le simuler).
-- La règle d'un éventuel prochain gel de la structure de départ, quand des migrations en fichier existeront (voir 2e).
+- ~~La règle d'un éventuel prochain gel de la structure de départ~~ **Décidé le 2026-12-06** : aucun prochain gel prévu (voir 2e).
 
 *Vérifié depuis le début du chantier :* le banc fonctionne sur ce poste (environ 5 min 40 s) ; une base avec plus de
 migrations que le code est acceptée avec un avertissement (`32_migrations_par_nom`) ; la liste « Ne bougent jamais »
@@ -370,7 +372,7 @@ a été discutée et tranchée (décision 9).
 | 2026-11-28 | 2c | Décision de Pierre : après le pont, nettoyage complet de l'ancien système et nouvelle structure figée. Tâche **2e** ajoutée au plan (conditions : pont vérifié sur les deux serveurs, aucune migration en fichier encore). |
 | 2026-11-28 | 2d | Scénarios du banc passés aux migrations par nom (voir « Fait en 2d »). Deux références régénérées et relues. Banc complet **vert** (5 min 27 s). |
 | 2026-11-28 | 4 | Guides de l'étape 2 : `ReadmeMajAuto.md` (vérifications, migration, arrêt brutal, branche ; sections « Les migrations de la BD », « Le numéro de version », « Le passage aux migrations par nom » à la place de celles sur `dbVersion.json`), `ARCHITECTURE.md`, `CONVENTIONS.md` (sections 7, 8 et 10), `PASSATION.md` (étape 4), `GUIDE-DEVELOPPEUR.md`. **À la fusion** : mettre à jour la règle « `codeVersion` = dernier `noVersion` » dans les notes de travail (elle ne tient plus) et la table « Où on en est » de `PASSATION.md`. |
-| 2026-11-28 | 4 | À revoir en fin de chantier : la règle « une seule personne à la fois » de `PASSATION.md` (section « Qui a la main ») existe surtout pour éviter deux numéros de version et des migrations qui se chevauchent, ce que le chantier règle. |
+| 2026-11-28 | 4 | À revoir en fin de chantier : la règle « une seule personne à la fois » de `PASSATION.md` (section « Qui a la main ») existe surtout pour éviter deux numéros de version et des migrations qui se chevauchent, ce que le chantier règle. **Traité le 2026-12-06** : la règle ne vise plus que la publication d'une release (un seul numéro « dernier + 1 » à la fois), déjà écrite ainsi dans `PASSATION.md`, `GUIDE-DEVELOPPEUR.md` et `ReadmeMajAuto.md` ; le travail en parallèle dans des branches est permis. Rien à changer dans les guides. |
 | 2026-11-28 | 2 | Essai réel sur l'env de test avec le vrai GitHub (après remise de sa `db version` à 139) : le moteur de l'étape 1 applique le pont (49bc3e1, migration 140, table créée, console « aucune, en attente : 0 ») ; puis un commit vide (e13c975) installé par le **nouveau** moteur, sans migration ni sauvegarde de BD. Ça marche. |
 | 2026-11-28 | 2 | Serveur pilote passé en v139 par Pierre (code, GitHub et BD à 139) : condition de la décision 8 remplie. Les étapes 1 et 2 peuvent être fusionnées. |
 | 2026-11-28 | 1 et 2 | **Fusion dans `main`** en avance rapide à 19 h 38 (commit `e13c975`, v140), sur demande de Pierre. Notes de travail mises à jour sur la règle des numéros. Reste : installer sur le pilote puis le principal ; mettre à jour la table « Où on en est » de `PASSATION.md` ; retirer la ligne `SetEnv` de l'env de test en fin de chantier. |
