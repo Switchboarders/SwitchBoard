@@ -14,17 +14,18 @@ relue dans cet esprit.
   de répondant, d'adresse d'agenda, de journal non masqué ni de mot de passe.
 - Une faille de sécurité : pas d'issue publique, voir [SECURITY.md](SECURITY.md).
 - Les règles d'écriture du code sont dans [CONVENTIONS.md](CONVENTIONS.md), la carte du code dans
-  [ARCHITECTURE.md](ARCHITECTURE.md), le vocabulaire dans [LEXIQUE.md](LEXIQUE.md).
+  [ARCHITECTURE.md](ARCHITECTURE.md), le vocabulaire dans [LEXIQUE.md](LEXIQUE.md), le chemin d'une modification dans
+  [GUIDE-DEVELOPPEUR.md](GUIDE-DEVELOPPEUR.md).
 
 ### Proposer une modification
 
-1. Une branche partie de `main`, un sujet par branche.
-2. Le banc d'essai doit être vert : `SwitchBoard/tests/banc/lancer.sh` (Docker requis, environ 6
-   minutes). Il ne touche aucun vrai service. Ajoutez `--mariadb 10.11` si la modification contient
-   du SQL.
-3. Un bogue corrigé reçoit un test qui l'aurait attrapé.
-4. Ne changez pas le numéro de version : un mainteneur le donne au moment de publier la release.
-5. Ouvrez une demande de fusion (pull request) vers `main` en disant ce qui change pour les comités.
+1. Une branche partie de `main` dans votre copie (fork) du dépôt, un sujet par branche.
+2. Le banc d'essai doit être vert (commande et options : [GUIDE-DEVELOPPEUR.md](GUIDE-DEVELOPPEUR.md), étape 4). Il ne touche
+   aucun vrai service.
+3. Ouvrez une demande de fusion (pull request) vers `main` en disant ce qui change pour les comités.
+
+Les règles (un test par bogue corrigé, le numéro de version laissé aux mainteneurs…) sont dans
+[CONVENTIONS.md](CONVENTIONS.md).
 
 ### Licence des contributions
 
@@ -48,16 +49,18 @@ calendar. **That line must never go down.** Every contribution is reviewed with 
   calendar address, an unmasked log or a password.
 - A security issue: no public issue, see [SECURITY.md](SECURITY.md).
 - Code rules are in [CONVENTIONS.md](CONVENTIONS.md), the code map in
-  [ARCHITECTURE.md](ARCHITECTURE.md), the vocabulary in [LEXIQUE.md](LEXIQUE.md) (in French).
+  [ARCHITECTURE.md](ARCHITECTURE.md), the vocabulary in [LEXIQUE.md](LEXIQUE.md) and the path of a change in
+  [GUIDE-DEVELOPPEUR.md](GUIDE-DEVELOPPEUR.md) (both in French).
 
 ### Proposing a change
 
-1. A branch from `main`, one topic per branch.
-2. The test bench must pass: `SwitchBoard/tests/banc/lancer.sh` (needs Docker, about 6 minutes). It
-   never touches a real service. Add `--mariadb 10.11` if the change contains SQL.
-3. A fixed bug gets a test that would have caught it.
-4. Don't change the version number: a maintainer sets it when publishing the release.
-5. Open a pull request against `main`, saying what changes for the committees.
+1. A branch from `main` in your fork of the repository, one topic per branch.
+2. The test bench must pass (command and options: [GUIDE-DEVELOPPEUR.md](GUIDE-DEVELOPPEUR.md), step 4, in French). It never
+   touches a real service.
+3. Open a pull request against `main`, saying what changes for the committees.
+
+The rules (a test for every fixed bug, the version number left to the maintainers…) are in
+[CONVENTIONS.md](CONVENTIONS.md) (in French).
 
 ### License of contributions
 

@@ -37,8 +37,7 @@ que tout le monde désigne la même chose par le même mot.
 
 ## La règle membre / autonome
 
-Un comité local est **membre** dès qu'une autre entrée (compte principal ou comité local) utilise le même compte
-voip.ms (même nom d'utilisateur voip.ms). Sinon, il est **autonome**.
+Deux entrées partagent un compte voip.ms quand elles ont le même nom d'utilisateur voip.ms.
 
 Exemple : une région crée un compte principal « Region00 » pour payer son compte voip.ms. Le comité local
 « Region00 local », qui utilise ce même compte, devient membre. Tout nouveau DID de cette région s'ajoute comme un
@@ -61,13 +60,12 @@ Cette règle ne voit que les entrées du serveur où elle s'exécute.
 
 **Frais partagés**
 : Frais du compte voip.ms qui ne relèvent d'aucun DID en particulier et que le rapport de coûts répartit entre les DID.
-  Le calcul est dans `modules/rapports/RapportCoutsDid.php` ; il n'est pas encore décrit ici.
+  Le calcul est dans `modules/rapports/RapportCoutsDid.php`.
 
 ## La surveillance
 
 **Passage**
-: Une exécution d'un cron, qui traite chaque comité abonné une fois. Le cron de sonnerie fait un passage toutes les 10 minutes sur le serveur principal (Docker) et toutes les 15 minutes sur le
-  serveur pilote (cPanel).
+: Une exécution d'un cron, qui traite chaque comité abonné une fois.
 
 **Comité en échec**
 : Comité dont le groupe de sonnerie n'a pas pu être mis à jour à ce passage : voip.ms a refusé le groupe ou n'a pas

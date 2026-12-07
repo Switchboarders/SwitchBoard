@@ -18,7 +18,7 @@ Lorsque l’application est utilisée par un utilisateur admin et que celui-ci v
 
 Voici le travail effectué par l’outil de mise à jour automatique :
 
-<span id="anchor-3"></span>Accède au GitHub du projet et obtient la version du code de la **dernière release publiée** (`src/updatejson/codeVersion.json` de son commit) ; tant qu'aucune release n'est publiée, celle de la branche `main`. Voir « Les releases » et la note 1.
+<span id="anchor-3"></span>Accède au GitHub du projet et obtient la version du code de la **dernière release publiée** (`src/updatejson/codeVersion.json` de son commit) ; tant qu'aucune release n'est publiée, celle de la branche `main`. Voir « Les releases » et la note 1. Un jeton GitHub est facultatif (le dépôt est public) ; s'il est configuré et que GitHub le refuse (révoqué, expiré), la demande est refaite sans lui et la console le dit.
 
 <span id="anchor-4"></span>Obtient la version serveur du code (\<dossier d'installation SB\>/src/updatejson/codeVersion.json).
 
@@ -69,7 +69,7 @@ Le script tourne en ligne de commande seulement, et il refuse les mêmes cas que
 
     php src/utils/jobRestore.php 2026-11-06a --avec-bd
 
-La BD redevient celle de la sauvegarde, et les tables créées depuis disparaissent : ce qui s'y est passé depuis est perdu. La BD d'avant ce retour arrière est gardée, en `BD.sql`, dans le nouveau dossier.
+La BD redevient celle de la sauvegarde, et les tables créées depuis disparaissent : ce qui s'y est passé depuis est perdu. La BD d'avant ce retour arrière est gardée, en `BD.sql`, dans le nouveau dossier. Avec `--avec-bd`, le script sait aussi relire une sauvegarde dont le code date d'avant la v130 ou de la v130 à la v133 (le banc le vérifie).
 
 Le `BD.sql` doit avoir la date du dossier, à un jour près : sa ligne `-- Date:` est lue et affichée, et sans cette date le script refuse, avant d'avoir touché à quoi que ce soit. Les sauvegardes faites par l'ancienne mise à jour peuvent contenir un `BD.sql` bien plus vieux qu'elles. Pour le restaurer quand même, ajoutez `--bd-ancienne`.
 
@@ -113,20 +113,18 @@ La variable d'environnement `SB_UPDATE_BRANCH` fait suivre une branche de dével
 # <span id="anchor-12"></span>Les migrations de la BD:
 
 Chaque changement de structure de la BD est un fichier `.sql` de `src/updatejson/migrations/`, nommé
-`AAAAMMJJ-HHMM-description.sql` : la date et l'heure de son écriture, puis quelques mots en minuscules, sans accents,
-séparés par des tirets (p. ex. `20261130-0900-champ-delai.sql`). La table `migrations_appliquees` de la BD retient chaque
-migration appliquée : son nom, l'empreinte SHA-256 de son contenu, la version du code qui l'a appliquée et la date.
+`AAAAMMJJ-HHMM-description.sql` (les règles d'écriture sont dans `CONVENTIONS.md`, section 7). La table `migrations_appliquees`
+de la BD retient chaque migration appliquée : son nom, l'empreinte SHA-256 de son contenu, la version du code qui l'a appliquée
+et la date.
 
 - La mise à jour applique, **dans l'ordre des noms**, chaque fichier absent de la table, même s'il est plus ancien qu'un
   fichier déjà appliqué (la migration d'une branche fusionnée après une autre). Il n'y a plus de compteur partagé :
   deux développeurs qui ajoutent chacun une migration ne se marchent pas dessus.
-- **Une migration appliquée ne se modifie jamais** : la mise à jour refuse, sans rien toucher, un fichier dont
-  l'empreinte a changé. Pour corriger une migration publiée, on en ajoute une nouvelle.
+- La mise à jour refuse, sans rien toucher, un fichier de migration dont l'empreinte a changé depuis son application.
 - Un `.sql` mal nommé, ou un dossier `migrations/` absent de l'archive, arrête aussi la mise à jour avant tout
   changement. Le dossier existe toujours dans le dépôt, gardé par son `README.md`.
 - Une BD qui a des migrations que le code ne connaît pas (après un retour arrière du code) donne un **avertissement**,
   jamais un blocage.
-- Une migration reste compatible avec l'ancien code et ne fait que des ajouts (`CONVENTIONS.md`, section 7).
 - La console d'administration n'en parle que s'il y a un écart : migrations en attente, inconnues du code, modifiées
   ou illisibles, avec leurs noms. Dans le cas normal, elle n'affiche qu'une ligne : « Version N : à jour ».
 
@@ -137,10 +135,9 @@ du code installé.
 # Le numéro de version:
 
 Seul `src/updatejson/codeVersion.json` porte un numéro : celui du code. Il se donne **au moment de publier une
-release**, jamais dans une branche : une seule personne, sur `main` à jour, le monte de 1, commite, pousse, puis publie
-la release sur ce commit. Une release peut donc réunir plusieurs branches fusionnées. La BD n'a plus de numéro : son
-état se lit dans la table `migrations_appliquees`. La bannière de la console compare le numéro du code installé à celui
-de la dernière release (en mode `SB_UPDATE_BRANCH`, le commit : voir plus haut).
+release** (voir « Publier une release »), jamais dans une branche. Une release peut donc réunir plusieurs branches fusionnées.
+La BD n'a plus de numéro : son état se lit dans la table `migrations_appliquees`. La bannière de la console compare le numéro du
+code installé à celui de la dernière release (en mode `SB_UPDATE_BRANCH`, le commit : voir plus haut).
 
 # Les releases:
 
@@ -148,7 +145,7 @@ Les serveurs suivent la **dernière release publiée** du dépôt public. Tant q
 branche `main` (`BRANCHE_POUR_MAJ`) : ce repli est gardé pendant la transition (`CHANTIER-VERSIONS.md`, décision 6).
 
 - **Fusionner dans `main` ne change rien pour les serveurs** dès qu'une release existe. C'est la publication d'une
-  release qui fait apparaître la bannière, **sur tous les serveurs en même temps** : n'importe quel admin peut cliquer.
+  release qui fait apparaître la bannière, **sur tous les serveurs en même temps** : n'importe quel admin peut cliquer. Ne publier que si l'on est prêt à l'installer.
 - Un **brouillon** (« Save draft ») ou une **pré-release** (« Set as a pre-release ») ne déclenche rien : GitHub ne les
   donne pas comme dernière release. Utile pour préparer une release sans risque.
 - La release désigne un commit, par son tag (simple ou annoté). L'archive téléchargée doit être celle de ce commit,
@@ -166,23 +163,17 @@ branche `main` (`BRANCHE_POUR_MAJ`) : ce repli est gardé pendant la transition 
    tag `v<numéro>` créé sur `main`, titre, courte description, « Publish release ». Ou en ligne de commande :
    `gh release create v<numéro> --target main --title "v<numéro>" --notes "Ce qui change"`.
 4. Pas pendant une minute 0 : le cron de sonnerie bloque la mise à jour.
-5. Installer d'abord sur le serveur pilote, puis sur le serveur principal.
 
 **Une release mauvaise** : on ne la retire pas, on en publie une plus récente qui corrige. **Ne pas supprimer une
 release publiée** : la précédente redeviendrait la dernière. La mise à jour n'avance que vers un numéro plus grand
 (depuis la v145) : la console n'offre alors rien et affiche « version publiée : N, plus ancienne », et `miseajour.php`
 refuse sans rien toucher. Un retour arrière voulu passe par `jobRestore.php` (« Retour arrière »).
 
-# Le passage aux migrations par nom (version « pont »):
+# Les serveurs d'avant la v140:
 
-Jusqu'à la v139, la BD avait un compteur (`db version`, dans la table `parameters`) et chaque version ajoutait une
-entrée numérotée à `src/updatejson/dbVersion.json`. Le passage s'est fait en deux versions :
-
-- **La version « pont » (v140)** : appliquée par l'ancien moteur, elle a créé la table `migrations_appliquees`, vide,
-  puis installé le nouveau moteur.
-- **Le nettoyage (la version suivante)** : `dbVersion.json` et les anciens fichiers SQL numérotés sont retirés du dépôt,
-  et une installation neuve part du point de départ des migrations. Sa migration
-  `20261201-1430-retrait-db-version.sql` retire les lignes `db version` et `date maj version` des serveurs.
+Jusqu'à la v139, la BD avait un compteur (`db version`) et chaque version ajoutait une entrée à `dbVersion.json`. La v140
+(version « pont ») a créé la table `migrations_appliquees` et installé le moteur actuel ; la v141 a retiré l'ancien système
+(`CHANTIER-VERSIONS.md`).
 
 Conséquences :
 

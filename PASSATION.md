@@ -7,11 +7,9 @@ dans ce fichier : ces informations passent par un autre canal.
 
 ## Qui a la main
 
-Plusieurs personnes peuvent travailler en même temps, **chacune dans sa branche** (`GUIDE-DEVELOPPEUR.md`) : une branche ne
-touche jamais au numéro de version, et chaque migration est un fichier de nom distinct. Ce qui reste à **une seule personne à la
-fois** : publier une release (sinon : deux numéros de version, des installations en double). Elle l'annonce d'abord sur Signal, puis
-la publie sur un `main` à jour. Celui qui publie une release ajoute une ligne ici, dans un commit à part ; de même, celui qui
-reprend le travail d'un autre mainteneur, et celui qui le rend.
+Plusieurs personnes peuvent travailler en même temps, **chacune dans sa branche** (`GUIDE-DEVELOPPEUR.md`). Publier une release
+reste à **une seule personne à la fois** (`ReadmeMajAuto.md`, « Les releases »). Celui qui publie une release ajoute une ligne ici,
+dans un commit à part ; de même, celui qui reprend le travail d'un autre mainteneur, et celui qui le rend.
 
 | Date | Dernier état connu |
 |---|---|
@@ -32,9 +30,8 @@ reprend le travail d'un autre mainteneur, et celui qui le rend.
 ## Où on en est (2026-12-04)
 
 Le code est en **v145**, sur `main` du dépôt public et dans la release `v145`, et les deux serveurs aussi. **Depuis le 2026-12-04, les serveurs suivent la dernière release publiée** : une fusion dans `main` ne les atteint plus (`ReadmeMajAuto.md`, « Les releases »). L'ancien dépôt privé, `SwitchBoard-archive`, est figé : on n'y pousse plus rien.
-La BD n'a plus de numéro de version : ses changements sont des migrations par nom (`ReadmeMajAuto.md`, « Les migrations de la BD »). **Un serveur doit être en
-v140 au moins** pour recevoir une version plus récente.
-**Chantier en cours : « Chantier Versions »** (plusieurs développeurs sans conflit de numéros ni de migrations). Les étapes 1 à 3 sont faites (v140, v141, v144) ; restent les essais réels des releases sur l'env de test et la fin du chantier. Tout est décrit dans `CHANTIER-VERSIONS.md` (but, décisions, tâches, journal) ; le fonctionnement visé pour les développeurs est dans `GUIDE-DEVELOPPEUR.md`.
+La BD n'a plus de numéro de version : ses changements sont des migrations par nom (`ReadmeMajAuto.md`, « Les migrations de la BD »).
+**Chantier en cours : « Chantier Versions »** (plusieurs développeurs sans conflit de numéros ni de migrations). Les étapes 1 à 3 sont faites ; restent les essais réels des releases sur l'env de test et la fin du chantier. Tout est dans `CHANTIER-VERSIONS.md`.
 Dernier état connu des serveurs :
 - **Serveur pilote** (cPanel, MariaDB 10.11, aucun comité actif) : **v145 installée le 2026-12-04** par un mainteneur, par la release `v145` (console : « Version 145 : à jour »). Les crons appellent le PHP par son chemin complet : ils marchent sans changement.
 - **Serveur principal** (Docker, MariaDB 12, les comités réels) : **v145 installée le 2026-12-04** par la release `v145` (v144 le même soir : premier clic tombé à la minute 0 : refusé par le verrou de la sonnerie, sans rien changer, comme prévu ;
@@ -117,41 +114,9 @@ archive. Ordre à suivre, chaque étape faite avant la suivante :
     pointe vers le dépôt public), puis cloner le dépôt public à part. Le dossier `Docker/` du serveur principal est un clone de l'ancien
     dépôt : le recloner depuis le dépôt public au prochain changement de `Docker/` (les conteneurs en marche n'en dépendent pas).
 
-## Une modification, pas à pas
+## Une modification
 
-1. **Une branche locale** partie de `main` : `git switch main && git pull && git switch -c nom-court`. Les admins du dépôt poussent
-   leur branche sur le dépôt (`git push -u origin nom-court`) ; un développeur qui n'est pas admin ne peut pas en créer : il passe par
-   une copie (fork).
-2. **Le banc d'essai** : `SwitchBoard/tests/banc/lancer.sh` (Docker requis ; MariaDB 12 par défaut, environ 6 minutes). Il doit être **vert avant toute
-   fusion** ; on ajoute `--mariadb 10.11` **seulement si la version contient du SQL**. Les défauts déjà connus sont marqués `connu()` et ne rendent pas le banc rouge.
-   Un changement qui ne doit rien changer à l'écran ou aux requêtes de voip.ms se prouve par les références (`reference/`) : elles restent identiques.
-   Ne jamais enchaîner le banc et un commit sans lire le code de sortie du banc.
-3. **Relire le diff**, pas seulement le résultat du banc. Si la modification change la lecture des agendas ou la sonnerie, comparer en plus l'ancien et le nouveau code
-   sur de vrais agendas en cache d'un serveur.
-4. **Version** : `codeVersion` dans `src/updatejson/codeVersion.json`, monté de 1 sur `main` juste avant de publier la release,
-   jamais dans une branche. Un changement de la BD est un fichier daté de `src/updatejson/migrations/` (`CONVENTIONS.md`, section 7),
-   écrit dans la branche.
-5. **Fusion dans `main`**, **sur demande d'un mainteneur seulement** (une contribution externe arrive par une PR, voir `CONTRIBUTING.md`). Une branche fusionnée peut être supprimée ; une branche non fusionnée, jamais sans l'accord d'un mainteneur. Une issue se
-   ferme à la main, avec l'accord d'un mainteneur et un commentaire qui dit ce qui est réglé et ce qui reste.
-6. **Release** : publiée sur le commit du numéro (`ReadmeMajAuto.md`, « Les releases »). C'est elle qui fait apparaître la bannière.
-   **Installation** : serveur pilote d'abord, puis serveur principal, par la console d'administration (clic d'un admin) ou par SSH (`php src/miseajour.php`).
-   Vérifier la version, la BD, l'absence d'erreur PHP dans les journaux, puis le premier changement de garde réel sur le serveur principal.
-7. **Mettre à jour la table « Où on en est »** ci-dessus.
-
-## Règles à ne pas enfreindre
-
-- **Rien n'est commité ni poussé sans la demande d'un mainteneur.** Montrer le diff avant.
-- **Le téléphone de garde ne doit jamais être cassé** : toute modification qui touche voip.ms, la sonnerie, la mise à jour ou les droits d'accès demande le plus
-  de soin. Le banc ne remplace pas l'observation d'un vrai changement de garde.
-- **Ne pas toucher** au nid `Docker/web` ni aux permissions du conteneur (décision, pas une omission), ni à la liste « Ne bougent jamais » de `CONVENTIONS.md` (section 8).
-- Pas de rustine sur du vieux code : si une correction touche du code mal fichu, on le réécrit proprement, avec les mêmes façons de faire partout.
-  Pas de gros chantier de normalisation sans en parler d'abord. Un test par bogue corrigé.
-- Aucun secret dans le dépôt, les journaux ou les messages : un mot de passe API voip.ms apparaît dans l'URL des appels ; ne jamais afficher une URL
-  d'appel, masquer les numéros de téléphone dans tout ce qu'on cite. Aucun nom de famille, adresse ni nom de serveur réel dans un guide suivi par Git (les prénoms des mainteneurs sont permis).
-- **Une release publiée fait apparaître la bannière de mise à jour sur tous les serveurs**, et n'importe quel admin peut cliquer.
-  Ne publier que si on est prêt à l'installer (et pas pendant une minute 0 : le cron de sonnerie bloque la mise à jour). Une fusion dans
-  `main` ne fait rien apparaître. **Ne pas supprimer une release publiée** : on en publie une plus
-  récente. La mise à jour ne fait jamais reculer un serveur (depuis la v145).
+Les étapes sont dans `GUIDE-DEVELOPPEUR.md`, les règles dans `CONVENTIONS.md`. Après chaque version installée : mettre à jour la table « Où on en est ».
 
 ## Accès (hors dépôt)
 

@@ -78,9 +78,9 @@ Le contexte est dans `SECURITY.md` et `CHANGELOG-SECURITE.md`.
 - Aucun GET ne modifie quoi que ce soit : ni lien, ni favori, ni autre page ne déclenche une action. Une page qui agit
   (`Routes::ACTIONS`) répond à un POST par une redirection ; ouverte en GET, elle montre le dernier résultat (une fois) ou renvoie au tableau de bord.
 - Requêtes préparées seulement. Toute sortie HTML est échappée.
-- Les secrets sont chiffrés (`Chiffrement`) et jamais écrits en dur.
-- L'URL d'un appel voip.ms n'est jamais écrite dans un journal (elle contient le mot de passe de l'API).
-- Les numéros de téléphone sont masqués dans les journaux.
+- Les secrets sont chiffrés (`Chiffrement`) et jamais écrits en dur. Aucun secret ne va dans le dépôt, les journaux ni les messages.
+- L'URL d'un appel voip.ms n'est jamais écrite dans un journal ni affichée (elle contient le mot de passe de l'API).
+- Les numéros de téléphone sont masqués dans les journaux et dans tout ce qu'on cite.
 
 ## 6. Alertes
 
@@ -105,7 +105,8 @@ problèmes. Mais une panne qui dure ou un bogue de code ne doivent pas rester in
 - Une migration doit rester **compatible avec l'ancien code** : un retour arrière remet l'ancien `src/` sans toucher la BD.
 - Ajouts seulement. Tout `NOT NULL` reçoit un `DEFAULT`.
 - Une migration est un fichier de `src/updatejson/migrations/`, nommé `AAAAMMJJ-HHMM-description.sql` (date et heure de son
-  écriture, minuscules, sans accents) : voir le `README.md` du dossier et `ReadmeMajAuto.md`.
+  écriture, minuscules, sans accents), de 190 caractères au plus (la taille de la colonne `nom` de `migrations_appliquees`) :
+  voir `ReadmeMajAuto.md`, « Les migrations de la BD ».
 - **Le nom d'une migration est son rang dans la file** : la mise à jour applique les fichiers dans l'ordre alphabétique
   des noms, et non dans l'ordre des commits ou des envois. Donc :
   - la date et l'heure du nom viennent de l'horloge, au moment de créer le fichier : `date +%Y%m%d-%H%M`. **Jamais une
@@ -116,7 +117,8 @@ problèmes. Mais une panne qui dure ou un bogue de code ne doivent pas rester in
   peut s'arrêter à moitié.
 - **Une migration appliquée ne se modifie jamais** (la mise à jour refuse un fichier dont l'empreinte a changé) : pour la
   corriger, on en ajoute une nouvelle.
-- Deux migrations écrites en même temps, dans deux branches, doivent pouvoir s'appliquer dans n'importe quel ordre.
+- Deux migrations écrites en même temps, dans deux branches, doivent pouvoir s'appliquer dans n'importe quel ordre : l'ordre est
+  sûr à l'intérieur d'une même suite, mais seulement approximatif entre développeurs, car leurs horloges ne sont pas synchronisées.
 - **Renommer ou retirer une colonne prend deux versions** : la première cesse de l'utiliser, la seconde la retire.
 - Le point de départ des migrations (`commun/depart-migrations-par-nom.sql`) n'est jamais modifié : on ajoute des migrations.
 
@@ -132,6 +134,8 @@ Sans décision explicite des mainteneurs, on ne renomme ni ne déplace :
 - le chemin `SwitchBoard/src/` dans le dépôt ;
 - le nid `Docker/web` et les permissions dans le conteneur Docker.
 
+**Ne pas toucher au** nid `Docker/web` ni aux permissions du conteneur : c'est une décision, pas une omission.
+
 Aucun fichier ni dossier nommé `backups` dans `src/` : `recurse_copy()` (méthode de `Fichiers`, qui sert aux sauvegardes de
 `jobBackup.php`) l'ignore à n'importe quelle profondeur.
 
@@ -141,19 +145,20 @@ Aucun fichier ni dossier nommé `backups` dans `src/` : `recurse_copy()` (métho
 
 - Le banc d'essai (voir `ARCHITECTURE.md`) doit être vert avant toute fusion.
 - Chaque bogue corrigé reçoit un test qui l'aurait attrapé.
+- Les défauts déjà connus sont marqués `connu()` : ils ne rendent pas le banc rouge. On lit le code de sortie du banc avant
+  de commiter, on ne l'enchaîne pas avec le commit.
+- Un changement qui ne doit rien changer à l'écran ni aux requêtes de voip.ms se prouve par les références (`reference/`) :
+  elles restent identiques. Si la modification touche la lecture des agendas ou la sonnerie, on compare en plus l'ancien et le
+  nouveau code sur de vrais agendas en cache d'un serveur. Le banc ne remplace pas l'observation d'un vrai changement de garde.
 - Les tests se lancent dans le banc, pas sur un serveur réel. Aucun test ne touche un vrai service, sauf
   `tests/banc/reel/essai_voipms.py`, lancé seulement sur demande : l'application elle-même ne tourne jamais sur un
   compte voip.ms réel.
 
 ## 10. Livraison
 
-- Travail dans une branche partie de `main`. Le banc passe. Fusion dans `main` **sur demande d'un mainteneur** ; une contribution
-  externe arrive par une PR (voir `CONTRIBUTING.md`).
-- **Le numéro de version est donné à la publication d'une release**, jamais dans une branche.
-- Seul `codeVersion.json` porte un numéro, monté de 1 sur `main` juste avant de publier la release. La BD n'a plus de
-  numéro : une migration est un fichier daté, qui n'a pas besoin du numéro de version. `ReadmeMajAuto.md` décrit le
-  mécanisme (« Le numéro de version », « Les releases »).
-- Les serveurs suivent la dernière release publiée : fusionner dans `main` ne les touche pas.
+- Fusion dans `main` **sur demande d'un mainteneur** ; une contribution externe arrive par une PR (voir `CONTRIBUTING.md`).
+- **Le numéro de version est donné à la publication d'une release**, jamais dans une branche (`ReadmeMajAuto.md`, « Le numéro
+  de version », « Les releases »).
 - Ordre de déploiement : le serveur pilote d'abord (installation cPanel, sans comité actif) : on y vérifie l'installation et
   les pages. Puis le serveur principal (installation Docker) : on y observe le premier changement de garde.
 - Une branche fusionnée peut être supprimée ; une branche non fusionnée, jamais sans l'accord d'un mainteneur.
@@ -170,4 +175,5 @@ Aucun fichier ni dossier nommé `backups` dans `src/` : `recurse_copy()` (métho
   sans traduction anglaise), et la régénération met de côté des traductions dont la phrase a été retouchée dans le code. Le retard se
   règle à part, en une seule fois.
 - **Fin de chantier :** faire remonter dans la documentation ce qui reste vrai, archiver le déroulement (daté, court,
-  figé), et **retirer autant qu'on ajoute**. Un guide suivi par Git ne contient ni donnée personnelle ni nom réel.
+  figé), et **retirer autant qu'on ajoute**. Un guide suivi par Git ne contient ni donnée personnelle, ni nom de famille, adresse ou nom de serveur réel (les prénoms des
+  mainteneurs sont permis).

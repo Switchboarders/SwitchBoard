@@ -7,8 +7,9 @@
 
 - **Prévenir les autres sur Signal** : sur quoi on travaille. Deux personnes sur les mêmes fichiers, c'est une fusion
   pénible assurée.
-- **Avec Claude** (ou un autre assistant) : lui demander, au début de chaque séance, de lire ce guide, `PASSATION.md` et
-  `CONVENTIONS.md`. Il ne les lit pas tout seul.
+- **Avec Claude** (ou un autre assistant) : au début de chaque séance, il lit ce guide, puis `PASSATION.md` et
+  `CONVENTIONS.md` ; selon le sujet, `ARCHITECTURE.md` (où est quoi), `LEXIQUE.md` (le vocabulaire), `ReadmeMajAuto.md` (la mise
+  à jour et les releases). Il ne les lit pas tout seul : on le lui demande.
 
 ## Les environnements
 
@@ -78,14 +79,6 @@ Les numéros sont ceux des étapes décrites plus bas. En bleu : sur son poste, 
 effet sur les serveurs. **En rouge : ce qui touche les vrais serveurs.** La publication de la release (10) est le seul
 geste qui fait apparaître la bannière, et n'importe quel admin peut alors cliquer.
 
-## L'idée en trois phrases
-
-1. On travaille toujours dans une **branche à soi**, jamais directement dans `main`.
-2. Une branche ne touche **jamais** au numéro de version : il est donné au moment de publier la release, par une seule
-   personne à la fois.
-3. Le téléphone de garde ne doit jamais être cassé. Au moindre doute sur la sonnerie, la mise à jour, voip.ms ou les
-   droits d'accès : on s'arrête et on demande.
-
 ## Les étapes, dans l'ordre
 
 ### 1. Partir d'un `main` à jour
@@ -96,28 +89,14 @@ Le nom décrit le sujet (`champ-delai`, `correctif-affichage`). Une branche = **
 (quelques jours). Plus elle vit longtemps, plus la fusion devient pénible.
 
 ### 2. Écrire le code
-- Même façon de faire que le reste du code. Pas de rustine sur du vieux code : on réécrit proprement.
+- Les règles d'écriture sont dans `CONVENTIONS.md` : principes (section 1), sécurité (section 5), ce qui ne bouge jamais (section 8), traductions (section 11).
 - **Un test par bogue corrigé.**
-- Aucun secret dans le code, les journaux ou les messages. Numéros de téléphone masqués. Aucun nom de famille, adresse ni nom
-  de serveur réel dans un guide suivi par git (les prénoms des mainteneurs sont permis).
-- On ne touche pas à la liste « Ne bougent jamais » de `CONVENTIONS.md` (section 8).
 - **On ne touche pas** à `codeVersion.json`.
-- Une phrase nouvelle ou retouchée à l'écran : sa traduction anglaise s'ajoute à la main dans
-  `src/languages/locale/en_US/LC_MESSAGES/switchboard.po`, puis `msgfmt --check -o switchboard.mo switchboard.po`.
-  On ne lance pas `updatelangscript.sh` pour l'instant (`CONVENTIONS.md`, section 11).
 
 ### 3. S'il faut changer la base de données
-- On ajoute **un fichier** dans `src/updatejson/migrations/`, nommé `AAAAMMJJ-HHMM-description.sql`
-  (par exemple `20261127-1030-champ-delai.sql`). La date et l'heure viennent de l'horloge au moment de créer le
-  fichier (`date +%Y%m%d-%H%M`), jamais d'une valeur devinée.
-- **Le nom est le rang du fichier** : les migrations s'appliquent dans l'ordre alphabétique des noms, pas dans l'ordre
-  des envois. Plusieurs migrations d'une même branche s'appliquent donc dans l'ordre où on les a créées. Une migration qui
-  dépend d'une autre porte un nom plus tardif que la sienne.
-- On ne modifie **jamais** un fichier de migration déjà fusionné : on en crée un nouveau.
-- La migration doit rester valide même si une autre migration, écrite par quelqu'un d'autre, s'applique avant ou
-  après la sienne : l'ordre est sûr à l'intérieur de sa propre suite, mais seulement approximatif entre développeurs
-  (leurs horloges ne sont pas synchronisées).
-- Une instruction SQL par fichier, ajouts seulement, tout `NOT NULL` avec un `DEFAULT` (`CONVENTIONS.md`, section 7).
+On ajoute **un fichier** dans `src/updatejson/migrations/`, nommé `AAAAMMJJ-HHMM-description.sql` (par exemple
+`20261127-1030-champ-delai.sql`). La date et l'heure viennent de l'horloge au moment de créer le fichier : `date +%Y%m%d-%H%M`.
+Les règles d'une migration sont dans `CONVENTIONS.md`, section 7.
 
 ### 4. Lancer le banc d'essai
 ```bash
@@ -131,24 +110,21 @@ commiter.
 ```bash
 git push -u origin nom-court
 ```
+Seuls les admins du dépôt peuvent pousser une branche ; un développeur qui n'est pas admin passe par une copie (fork).
 À faire tôt et souvent : une branche qui n'existe que sur son poste disparaît avec lui, et personne ne peut la
-reprendre. Les serveurs ne voient rien : ils suivent la dernière release publiée.
+reprendre.
 
 ### 6. Essayer dans l'env de test avec la mise à jour automatique
-On ajoute une ligne dans le `.htaccess` de l'env de test : `SetEnv SB_UPDATE_BRANCH nom-court` (le nom de sa branche). Elle
-reste en place d'un push à l'autre, jusqu'à la fin de l'essai (voir plus bas). Ensuite, à chaque `git push` :
-1. Recharger la console d'administration. La bannière apparaît dès que la branche a un nouveau commit ; une ligne
-   « Mode de développement » rappelle que la ligne `SetEnv` est là.
+On ajoute dans le `.htaccess` de l'env de test la ligne `SetEnv SB_UPDATE_BRANCH nom-court` (le nom de sa branche). Ensuite, à
+chaque `git push` :
+1. Recharger la console d'administration : la bannière apparaît dès que la branche a un nouveau commit.
 2. Cliquer sur « Oui, mettre à jour ».
 3. Vérifier à la main ce qu'on a changé.
 
-Avec une migration SQL : faire d'abord une **copie de la base de test**. Une migration appliquée ne se défait pas toute
-seule, et la mise à jour refuse un fichier de migration modifié après son application. Pour réessayer une migration
-corrigée : restaurer la copie, ou défaire à la main ce qu'elle a fait et retirer sa ligne de la table
-`migrations_appliquees`.
+Avec une migration SQL : faire d'abord une **copie de la base de test**, car une migration appliquée ne se défait pas toute seule.
 
-Une fois l'essai terminé : **retirer la ligne `SetEnv`**. Elle ne doit jamais rester, sinon le portail suit encore la
-branche.
+À la fin de l'essai : **retirer la ligne `SetEnv`**. Le fonctionnement de ce mode, et la façon de rejouer une migration, sont dans
+`ReadmeMajAuto.md`, « Tester une branche ».
 
 ### 7. Se mettre à jour sur `main` avant de fusionner
 Pendant ce temps, d'autres ont peut-être fusionné. Dans sa branche :
@@ -174,20 +150,11 @@ git switch main && git pull && git merge --ff-only nom-court && git push origin 
 Plusieurs branches peuvent être fusionnées avant une même release.
 
 ### 10. Publier la release
-Une seule personne à la fois, **après l'avoir annoncé sur Signal**, sur un `main` à jour. Avant de commencer : le banc
-est vert sur ce `main`, et la version a été essayée dans l'env de test (`ReadmeMajAuto.md`).
-1. Monter le numéro dans `src/updatejson/codeVersion.json` (dernier + 1), et nulle part ailleurs ; commiter, pousser.
-2. Publier la release **sur ce commit, avant toute autre fusion**, pas pendant une minute 0 (le cron de sonnerie
-   bloque la mise à jour) :
-   ```bash
-   gh release create vN --target main --title "vN" --notes "Ce qui change, en une phrase"
-   ```
-   Ou sur GitHub : « Releases », « Draft a new release », tag `vN`, « Publish release ».
-3. La bannière apparaît sur **tous** les serveurs. Un brouillon ou une pré-release ne déclenche rien.
+Une seule personne à la fois, **après l'avoir annoncé sur Signal**, sur un `main` à jour. La procédure (numéro + 1, release sur
+ce commit, moment à éviter) est dans `ReadmeMajAuto.md`, « Les releases ».
 
 ### 11. Installer, puis faire le ménage
-- Le **serveur pilote** d'abord, puis le serveur principal : clic « mettre à jour » dans la console (pas pendant une
-  minute 0), puis « Version N : à jour » doit s'afficher. Regarder les journaux d'erreurs.
+- Le **serveur pilote** d'abord, puis le serveur principal : clic « mettre à jour » dans la console, puis « Version N : à jour » doit s'afficher. Regarder les journaux d'erreurs.
 - Sur le principal, surveiller le prochain changement de garde.
 - Mettre à jour `PASSATION.md` (« Où on en est », le tableau des versions).
 - Supprimer la branche fusionnée : `git branch -d nom-court && git push origin --delete nom-court`.
@@ -198,23 +165,23 @@ Un problème en production qui ne peut pas attendre :
 - **Revenir en arrière** (le plus rapide) : sur le serveur, `php src/utils/jobRestore.php` remet le code d'avant la
   dernière mise à jour ; `--avec-bd` remet aussi la base (`ReadmeMajAuto.md`, « Retour arrière »).
 - **Livrer une correction** : la même voie que d'habitude, en raccourci : branche, correction, banc vert, fusion,
-  numéro + 1, release (étapes 1, 2, 4, 9 et 10). Compter 15 minutes, banc compris.
+  numéro + 1, release (étapes 1, 2, 4, 9 et 10).
 - **Ce qui ne marche pas** :
   - fusionner dans `main` et attendre la bannière : rien n'arrive sans release ;
   - lancer `miseajour.php` : il installe la dernière release, pas `main` ;
   - corriger les fichiers directement sur le serveur : la prochaine mise à jour efface la correction ;
-  - supprimer une release : la mise à jour ne fait jamais reculer un serveur, rien ne se passe.
 
 ## Les règles d'or
 
-- **Jamais** de commit ni de push sans que la personne responsable de la branche l'ait décidé.
-- **Jamais** de poussée forcée sur `main` : elle est refusée par le dépôt.
+- **Jamais** de commit ni de push sans que la personne responsable de la branche l'ait demandé. Un assistant montre d'abord le diff.
+- On travaille dans sa propre branche, jamais dans `main`. **Jamais** de poussée forcée sur `main` : elle est refusée par le dépôt.
 - Une branche, un sujet, quelques jours, poussée tôt.
 - Une branche ne touche pas au numéro de version.
 - Banc vert avant toute fusion.
 - On s'annonce sur Signal avant de publier une release. Une release mauvaise ne se supprime pas : on en publie une
   plus récente.
-- En cas de doute sur le téléphone de garde : on s'arrête et on demande.
+- Le téléphone de garde ne doit jamais être cassé. Au moindre doute sur voip.ms, la sonnerie, la mise à jour ou les droits
+  d'accès : on s'arrête et on demande.
 
 ## Ce qui a changé avec le Chantier Versions
 
