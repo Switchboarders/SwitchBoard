@@ -153,6 +153,9 @@ Aucun fichier ni dossier nommé `backups` dans `src/` : `recurse_copy()` (métho
 - Les tests se lancent dans le banc, pas sur un serveur réel. Aucun test ne touche un vrai service, sauf
   `tests/banc/reel/essai_voipms.py`, lancé seulement sur demande : l'application elle-même ne tourne jamais sur un
   compte voip.ms réel.
+- **Avant de lancer un script de `src/` sur un serveur réel** (hors simple lecture d'un journal), on lit dans le code ce que font
+  ses options, pour en être sûr : une option ne fait pas toujours ce que son nom laisse croire. En cas de doute, on essaie
+  d'abord sur un env de test.
 
 ## 10. Livraison
 
@@ -175,5 +178,5 @@ Aucun fichier ni dossier nommé `backups` dans `src/` : `recurse_copy()` (métho
   sans traduction anglaise), et la régénération met de côté des traductions dont la phrase a été retouchée dans le code. Le retard se
   règle à part, en une seule fois.
 - **Fin de chantier :** faire remonter dans la documentation ce qui reste vrai, archiver le déroulement (daté, court,
-  figé), et **retirer autant qu'on ajoute**. Un guide suivi par Git ne contient ni donnée personnelle, ni nom de famille, adresse ou nom de serveur réel (les prénoms des
+  figé), et **retirer des guides autant qu'on y ajoute, autant que possible** : on retire le terminé et le périmé, on archive plutôt que d'effacer, et on ne perd jamais une information importante (en cas de doute, on garde). Un guide suivi par Git ne contient ni donnée personnelle, ni nom de famille, adresse ou nom de serveur réel (les prénoms des
   mainteneurs sont permis).
