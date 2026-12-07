@@ -113,6 +113,24 @@ $console = requetePortail(PORTAIL.'?page=adminpanel')['page'];
 verifie(str_contains($console, 'Version '.VERSION_NEUVE.' : à jour') && !str_contains($console, 'version disponible') && !str_contains($console, 'migrations en attente'),
 	"après l'installation : la console ne dit qu'une chose, « Version ".VERSION_NEUVE." : à jour »");
 
+// --- Tag annoté : le tag mène à un objet tag, qui mène au commit. Le SHA de l'objet tag n'est pas celui de l'archive :
+// l'installation ne réussit que si le code suit le tag jusqu'au commit. Un objet tag sans commit est une erreur claire. ---
+reinstaller();
+publierVersion();
+$publierRelease(SHA_DE_L_ARCHIVE);
+touch(ETAT_BANC.'/github/tag-annote-vide');
+connecterAuPortail('admin');
+$console = requetePortail(PORTAIL.'?page=adminpanel')['page'];
+verifie(!str_contains($console, 'update_choice'), "tag annoté sans commit : la console n'offre aucune mise à jour");
+$ssh = miseAJourParSsh();
+verifie($ssh['code'] !== 0 && str_contains($ssh['sortie'], 'dernière version publiée'), "tag annoté sans commit : la mise à jour par SSH refuse et dit pourquoi (".$ssh['sortie'].")");
+verifierRienNAChange("tag annoté sans commit");
+unlink(ETAT_BANC.'/github/tag-annote-vide');
+touch(ETAT_BANC.'/github/tag-annote');
+cliquerMettreAJour();
+verifierInstallee("tag annoté");
+unlink(ETAT_BANC.'/github/tag-annote');
+
 // --- GitHub ne peut pas dire quelle est la dernière release : jamais de repli sur la branche, qui peut contenir du
 // code fusionné mais pas encore publié. Ici la branche a une nouvelle version : l'ancien code l'installait. ---
 foreach (['dernière release illisible' => 'panne-release', 'tag de la release illisible' => 'panne-tag'] as $panne => $fichierDePanne) {

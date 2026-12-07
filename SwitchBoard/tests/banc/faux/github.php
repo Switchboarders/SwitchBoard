@@ -46,9 +46,19 @@ if (preg_match('#^/repos/[^/]+/[^/]+/contents/(.+)$#', $chemin, $trouve)) {
 	return;
 }
 
+// Tag annoté (<état>/github/tag-annote) : la référence du tag mène à un objet tag (SHA $shaObjetTag), qui lui-même
+// mène au commit. Avec <état>/github/tag-annote-vide, l'objet tag ne dit pas de quel commit il s'agit.
+$shaObjetTag = str_repeat('a', 40);
 if (preg_match('#^/repos/[^/]+/[^/]+/git/ref(s)?/tags/#', $chemin) && is_readable("$depot/release.json")) {
 	$release = json_decode(file_get_contents("$depot/release.json"), true);
-	echo json_encode(['object' => ['type' => 'commit', 'sha' => $release['sha_du_banc']]]);
+	$annote = is_file("$depot/tag-annote") || is_file("$depot/tag-annote-vide");
+	echo json_encode(['object' => $annote ? ['type' => 'tag', 'sha' => $shaObjetTag] : ['type' => 'commit', 'sha' => $release['sha_du_banc']]]);
+	return;
+}
+
+if (preg_match('#^/repos/[^/]+/[^/]+/git/tags/'.$shaObjetTag.'$#', $chemin)) {
+	$release = json_decode(file_get_contents("$depot/release.json"), true);
+	echo json_encode(['object' => is_file("$depot/tag-annote-vide") ? ['type' => 'commit'] : ['type' => 'commit', 'sha' => $release['sha_du_banc']]]);
 	return;
 }
 
