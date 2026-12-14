@@ -130,7 +130,7 @@ class TraitementComite{
 	// Retourne le chemin du fichier en cache, ou False si l'agenda est illisible (aucun fichier
 	// utilisable) : voir terminerAgendaIllisible().
 	public function cachecalendarfile($type = "ringgroupandsms"){
-		if ($this->adresseAgenda($type) === '') {
+		if (!$this->estAgendaIntegre($type) && $this->adresseAgenda($type) === '') {
 			$message = _("Veuillez entrer une url de calendrier pour cet utilisateur");
 			$this->logmanager->writelinetolog($message);
 			echo $message."<br>";
@@ -211,6 +211,9 @@ class TraitementComite{
 	// Un seul essai, volontairement : plusieurs essais rapprochés pourraient faire passer le
 	// serveur de SwitchBoard pour hostile aux yeux du fournisseur de l'agenda.
 	public function telechargerAgenda($type = "ringgroupandsms"){
+		if ($this->estAgendaIntegre($type)) {
+			return $this->telechargerAgendaSbchat();
+		}
 		$url = $this->adresseAgenda($type);
 		if ($url === '') {
 			throw new Exception(_("Aucune adresse d'agenda n'est configurée."));
@@ -220,6 +223,21 @@ class TraitementComite{
 			return $this->telechargerAgendaCaldav($url);
 		}
 		return $this->telechargerAgendaUrlSecrete($url);
+	}
+
+	// Case cochée dans « Informations SwitchBoard Chat » : les répondants sont ceux de l'agenda que tient le robot
+	private function estAgendaIntegre($type): bool {
+		return $type === "sbchat" && !empty($this->databasemanager->getSbchatinfobyId($this->iduserDuComite())['sbchatagendaintegre']);
+	}
+
+	// Même exigence que pour une adresse : sans agenda dans la réponse, la copie en cache reste
+	private function telechargerAgendaSbchat(): string {
+		$sbchat = $this->databasemanager->getSbchatinfobyId($this->iduserDuComite());
+		$reponse = (new ClientSwitchBoardChat($sbchat['sbchatserveraddress']))->lireAgenda($sbchat['sbchatapitoken']);
+		if ($reponse === null || !$reponse['ok'] || strpos($reponse['message'], 'BEGIN:VCALENDAR') === false) {
+			throw new Exception(_("SwitchBoard Chat n'a pas donné son agenda."));
+		}
+		return $reponse['message'];
 	}
 
 	// Adresse de l'agenda principal (groupe de sonnerie et SMS) ou de l'agenda SBChat ;
@@ -401,7 +419,8 @@ class TraitementComite{
 				$filename = DOSSIER_CACHE_AGENDAS.$filename.".ical";
 				break;
 			case "sbchat" :
-				$filename = DOSSIER_CACHE_AGENDAS.$filename."sbchat.ical";
+				// Une copie à part pour l'agenda du robot : celle de l'ancienne adresse ne doit jamais le remplacer
+				$filename = DOSSIER_CACHE_AGENDAS.$filename.($this->estAgendaIntegre($type) ? "sbchatintegre.ical" : "sbchat.ical");
 				break;
 		}
 		

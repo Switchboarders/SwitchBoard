@@ -59,6 +59,23 @@ $dbmanager = new DatabaseManager();
 
 				$infoarray = array("sbchatapitoken" => $sbchatapitoken , "sbchatcalendarurl" => $sbchatcalendarurl, "sbchatserveraddress" => $sbchatserveraddress, "masurl" => $masurl,"masclientid" => $masclientid,"massecret" => $massecret);
 				$dbmanager->setsbchatinfobyuserid($iduser,$infoarray);
+				// La case n'est envoyée que si le formulaire a pu la montrer (SwitchBoard Chat répondait)
+				if(isset($_POST['agendaintegreoffert']) && $sbchatapitoken !== '' && $sbchatserveraddress !== ''){
+					$choix = new AgendaSbchat(new ClientSwitchBoardChat($sbchatserveraddress), $dbmanager);
+					$messages = $choix->choisir((int)$currentuserid, $dbmanager->getSbchatinfobyId($currentuserid),
+						(string)($userinfo['ringgroupname'] ?? ''), !empty($_POST['agendaintegre']), !empty($_POST['importeragenda']));
+					// Les administrateurs ne s'enregistrent que si le champ a changé, et avec l'agenda du robot en service
+					$saisie = trim((string)($_POST['adminsagenda'] ?? ''));
+					if($saisie !== trim((string)($_POST['adminsavant'] ?? '')) && !empty($_POST['agendaintegre'])){
+						$enregistre = $dbmanager->getSbchatinfobyId($currentuserid);
+						if(!empty($enregistre['sbchatagendaintegre'])){
+							$messages = array_merge($messages, $choix->nommerAdmins($enregistre, $saisie));
+						}
+					}
+					foreach($messages as $message){
+						echo "<div class='updatemessage'>".htmlspecialchars($message)."</div>";
+					}
+				}
 			}
 			terminerEnregistrement();
 		}

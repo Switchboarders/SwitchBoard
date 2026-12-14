@@ -497,24 +497,38 @@ ob_start();
 $bd = new DatabaseManager();
 ob_end_clean();
 verifie(connexionBD()->query("SHOW TABLES LIKE 'alertecomite'")->num_rows === 1, "installation neuve : la table des alertes existe");
-// La BD neuve a exactement les tables du point de départ des migrations : mêmes tables, même définition de chacune.
-// Les migrations par nom d'une installation neuve sont vérifiées par 32_migrations_par_nom.php.
+// La BD neuve a les tables du point de départ des migrations, ni plus ni moins, et leur définition est celle que donnent
+// le point de départ puis les migrations. Les migrations par nom d'une installation neuve sont vérifiées par
+// 32_migrations_par_nom.php.
 preg_match_all('/CREATE TABLE `([a-z_]+)`.*?;\s*$/ms', DatabaseManager::structureDeDepart(), $definitions, PREG_SET_ORDER);
 $normaliser = fn(string $sql) => preg_replace('/\s+/', ' ', trim(preg_replace('/ AUTO_INCREMENT=\d+/', '', $sql), "; \n"));
-$ecarts = [];
-foreach ($definitions as [$texte, $table]) {
-	$reel = connexionBD()->query("SHOW CREATE TABLE `$table`")->fetch_row()[1] ?? '';
-	if ($normaliser($reel) !== $normaliser($texte)) {
-		$ecarts[] = $table;
-	}
-}
+$definitionDe = fn(string $table) => $normaliser(connexionBD()->query("SHOW CREATE TABLE `$table`")->fetch_row()[1] ?? '');
 $tablesNeuves = array_column(connexionBD()->query('SHOW TABLES')->fetch_all(), 0);
 sort($tablesNeuves);
 $tablesAttendues = array_column($definitions, 1);
 sort($tablesAttendues);
 verifie(count($definitions) === 10 && in_array('migrations_appliquees', $tablesAttendues, true) && $tablesNeuves === $tablesAttendues,
 	"installation neuve : les 10 tables du point de départ, dont celle des migrations, ni plus ni moins (".implode(',', $tablesNeuves).")");
-verifie($ecarts === [], "installation neuve : chaque table a la définition du point de départ (écarts : ".implode(',', $ecarts).")");
+$installees = array_combine($tablesAttendues, array_map($definitionDe, $tablesAttendues));
+// La même BD refaite à la main : le point de départ seul, d'abord
+viderBD();
+$mysqli = connexionBD();
+$mysqli->multi_query(DatabaseManager::structureDeDepart());
+while ($mysqli->next_result()) {
+}
+$ecarts = [];
+foreach ($definitions as [$texte, $table]) {
+	if ($definitionDe($table) !== $normaliser($texte)) {
+		$ecarts[] = $table;
+	}
+}
+verifie($ecarts === [], "point de départ : chaque table a la définition écrite (écarts : ".implode(',', $ecarts).")");
+// puis chaque migration, dans l'ordre des noms
+foreach (glob(APPLI.'/src/updatejson/migrations/*.sql') as $migration) {
+	$mysqli->query(file_get_contents($migration));
+}
+$ecarts = array_values(array_filter($tablesAttendues, fn($table) => $installees[$table] !== $definitionDe($table)));
+verifie($ecarts === [], "installation neuve : chaque table est celle du point de départ suivi des migrations (écarts : ".implode(',', $ecarts).")");
 
 oublierCopieInstallation();
 finDuScenario();

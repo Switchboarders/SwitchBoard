@@ -82,9 +82,13 @@ private DatabaseManager $databasemanager;
             echo "Please make sure the user requesting a token as already an admin token set.";
         }
     }
-    private function send_api_request($bearerapitoken,$data,$request_url,$userpwd="",$build_query = false,$request_type = "post"){
+    private function send_api_request($bearerapitoken,$data,$request_url,$userpwd="",$build_query = false,$request_type = "post",int $delai = 0){
         // Initialize cURL
         $ch = curl_init($request_url);
+        if($delai > 0){
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+            curl_setopt($ch, CURLOPT_TIMEOUT, $delai);
+        }
         if(strtolower($request_type) == "post")
             curl_setopt($ch, CURLOPT_POST, true);
         if(strtolower($request_type) == "delete")
@@ -546,6 +550,38 @@ private DatabaseManager $databasemanager;
         $r = json_decode((string)($request['response'] ?? ''), true);
         return is_array($r) && ($r['querystatus'] ?? '') === 'Success';
     }
+    // Agenda tenu par SwitchBoard Chat (switchboard-chat, src/api/calendar.rs). Chaque commande porte sur le comité du
+    // jeton présenté. Retourne ['ok' => bool, 'message' => string], ou null si le serveur n'a rien répondu de lisible.
+    private function commandeAgenda(string $jeton, array $commande, int $delai = 30): ?array {
+        $demande = $this->send_api_request($jeton, $commande, $this->sbchaturl, "", false, "post", $delai);
+        $reponse = json_decode((string)($demande['response'] ?? ''), true);
+        if (!is_array($reponse) || !isset($reponse['querystatus'], $reponse['message'])) {
+            return null;
+        }
+        return ['ok' => $reponse['querystatus'] === 'Success', 'message' => (string)$reponse['message']];
+    }
+    // null : serveur injoignable, ou trop ancien pour avoir un agenda
+    public function etatAgenda(string $jeton): ?array {
+        $reponse = $this->commandeAgenda($jeton, ['command' => 'calendar_status'], 15);
+        $etat = $reponse !== null && $reponse['ok'] ? json_decode($reponse['message'], true) : null;
+        return is_array($etat) ? $etat : null;
+    }
+    public function utiliserAgenda(string $jeton, bool $utiliser, string $nom = ''): bool {
+        $reponse = $this->commandeAgenda($jeton, ['command' => 'use_calendar', 'use' => $utiliser, 'name' => $nom]);
+        return $reponse !== null && $reponse['ok'];
+    }
+    // 'message' : la liste enregistrée (JSON), ou le code d'erreur
+    public function definirAdmins(string $jeton, array $noms): ?array {
+        return $this->commandeAgenda($jeton, ['command' => 'set_calendar_admins', 'admins' => $noms]);
+    }
+    // 'message' est le contenu ICS
+    public function lireAgenda(string $jeton): ?array {
+        return $this->commandeAgenda($jeton, ['command' => 'get_calendar'], 45);
+    }
+    public function importerAgenda(string $jeton, string $adresse): ?array {
+        return $this->commandeAgenda($jeton, ['command' => 'import_calendar', 'url' => $adresse], 90);
+    }
+
     /// La chaîne à coller dans WP Chat : l'adresse publique du clavardage Web (celle que le serveur donne, sinon
     /// l'adresse du serveur connue ici) et le code
     public function chaine_jumelage($jumelage){

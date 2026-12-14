@@ -27,12 +27,20 @@
 			  <option value="secreturl" <?php if ($this->webpageparent->userinformations->calendartype == 'secreturl') echo "selected";?>><?php echo(_("URL secrète (Google / Outlook)"));?></option>
 			  <option value="caldav" <?php if ($this->webpageparent->userinformations->calendartype == 'caldav') echo "selected";?>><?php echo(_("CalDAV (compte cPanel avec authentification)"));?></option>
 			</select> </p>
+<div id="champs-caldav"<?php echo $this->webpageparent->userinformations->calendartype == 'caldav' ? '' : ' hidden'; ?>>
 			<div class="login-title"><?php echo(_("Nom d'utilisateur CalDAV (requis seulement si Type de calendrier = CalDAV) :"));?></div>
 			<p><input value="<?php echo htmlspecialchars($this->webpageparent->userinformations->calendarusername);?>" name="calendarusername" type="text" placeholder="<?php echo(_("agenda@exemple.org"));?>"></p>
 			<div class="login-title"><?php echo(_("Mot de passe CalDAV (requis seulement si Type de calendrier = CalDAV) :"));
 				echo $this->webpageparent->userinformations->calendarpassword !== '' ? " <span class='configured'>&#10003; "._("configuré")."</span>" : " <span class='notconfigured'>"._("non configuré")."</span>";
 			?></div>
 			<p><input value="" name="calendarpassword" type="password" autocomplete="new-password" placeholder="<?php echo(_("laisser vide pour conserver"));?>"></p>
+</div>
+<script>
+// Le compte CalDAV ne sert qu'avec ce type de calendrier ; caché, il reste envoyé tel quel
+document.getElementById('calendartype').addEventListener('change', function () {
+	document.getElementById('champs-caldav').hidden = this.value !== 'caldav';
+});
+</script>
 			<div class="login-title"><?php echo(_("Courriel de notification/validation :"));?></div>
 			<p><input value="<?php echo htmlspecialchars($this->webpageparent->userinformations->validationfeedbackemail);?>" name="validationfeedbackemail" type="text" placeholder="<?php echo(_("ex.moncourriel@gmail.com (plusieurs adresses séparées par des virgules sont acceptées)"));?>"></p>
 			<div class="login-title"><?php echo(_("Nom du groupe de sonnerie (Maximum 15 caractères):"));?>

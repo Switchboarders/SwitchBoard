@@ -47,5 +47,15 @@ if ($sbchatapitoken !== '' && $sbchatserveraddress !== '') {
 $chaineJumelage = $_SESSION['sbchat_chaine_jumelage'] ?? null;
 unset($_SESSION['sbchat_chaine_jumelage']);
 
+// L'agenda que SwitchBoard Chat peut tenir pour le comité : null s'il ne répond pas ou ne le connaît pas
+$agendaIntegre = !empty($sbchatinfo['sbchatagendaintegre']);
+$etatAgenda = null;
+if ($sbchatapitoken !== '' && $sbchatserveraddress !== '') {
+	$etatAgenda = (new ClientSwitchBoardChat($sbchatserveraddress))->etatAgenda($sbchatapitoken);
+}
+
+// Le guide des administrateurs de la cédule, dans la langue de la personne qui regarde
+$langueGuide = ($dbmanager->getuserinfobyid($dbmanager->getcurrentuserid())['language'] ?? '') === 'en' ? 'en' : 'fr';
+
 // La vue : ce que la personne voit, à partir des variables ci-dessus
 include PORTAIL_DIRECTORY.'pages/utilisateur/sbchatinfo/sbchatinfoform.vue.php';

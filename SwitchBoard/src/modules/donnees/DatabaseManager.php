@@ -1068,6 +1068,15 @@ class DatabaseManager {
 
 	}
 
+	// Case « Utiliser l'agenda de SwitchBoard Chat » : à part de setsbchatinfobyuserid, que d'autres chemins appellent avec
+	// une ligne lue avant la case. Le droit sur ce comité est contrôlé par la route de la page.
+	public function definirAgendaIntegre(int $iduser, bool $integre): void {
+		$valeur = (int)$integre;
+		$stmt = $this->conn->prepare("UPDATE sbchat SET sbchatagendaintegre = ? WHERE iduser = ?");
+		$stmt->bind_param("ii", $valeur, $iduser);
+		$stmt->execute();
+	}
+
 	/**
 	 * Repasse en chiffré toute valeur encore en clair dans userinfo.voipmsapipassword et
 	 * sbchat.{sbchatapitoken,masclientid,massecret}. Sans effet si aucune clé n'est configurée.

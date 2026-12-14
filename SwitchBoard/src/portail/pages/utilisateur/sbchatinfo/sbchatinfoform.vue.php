@@ -71,8 +71,15 @@
 
 			}
 			?>
+<?php if ($etatAgenda !== null || $agendaIntegre): // caché quand SwitchBoard lit l'agenda du robot ?>
+<div id="champ-url"<?php echo $agendaIntegre ? ' hidden' : ''; ?>>
+<?php endif; ?>
 			<div class="login-title"><?php echo(_("URL de l'agenda"));?></div>
 			<p><input value="<?php echo htmlspecialchars($sbchatcalendarurl);?>" name="sbchatcalendarurl" type="text" placeholder="<?php echo(_("Url privé du calendrier ici"));?>"></p>
+<?php if ($etatAgenda !== null || $agendaIntegre): ?>
+</div>
+<?php endif; ?>
+<?php include PORTAIL_DIRECTORY.'pages/utilisateur/sbchatinfo/sbchatagenda.vue.php'; // sans retrait : masquée, la case ne change rien à la page ?>
 			<div class="login-title"><?php echo(_("Adresse du serveur SwitchBoardChat"));?></div>
 			<p><input value="<?php echo htmlspecialchars($sbchatserveraddress);?>" name="sbchatserveraddress" type="text" placeholder="<?php echo(_("ex: https://monserveur.org:3443"));?>"></p>
 			<p><input type="submit" value="<?php echo(_("Soumettre"));?>"></p>

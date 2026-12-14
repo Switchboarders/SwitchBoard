@@ -151,6 +151,16 @@ son URL d'agenda sont configurés.
 Si l'agent doit recevoir des rappels basés sur son agenda de garde, remplissez aussi *URL de
 l'agenda* sur sa page *Informations SwitchBoard Chat* (URL privée de son calendrier ICS).
 
+**Ou l'agenda de SwitchBoard Chat.** Sur la même page, la case *Utiliser l'agenda de SwitchBoard Chat* remplace
+l'URL : les répondants y modifient eux-mêmes leurs heures (`!cedule` dans Element) et SwitchBoard le demande au
+robot avec le jeton du comité. La case n'apparaît que si le serveur SwitchBoard Chat sait tenir un agenda
+(réglages : `docs/fr/schedule.md` de son dépôt). Elle peut copier les événements de l'URL ; sans copie, un
+agenda neuf est vide, donc personne n'est de garde. La décocher revient à l'URL.
+La case cochée, le champ *Administrateurs de la cédule* nomme ceux qui admettent les répondants et peuvent
+changer l'horaire des autres. Seules les personnes admises peuvent être répondantes : un administrateur écrit
+`!cedule @nom` à la passerelle, et celles d'un agenda copié le sont d'office. Le *Guide de l'administrateur de la
+cédule*, sous ce champ, explique la tâche.
+
 ### Dépannage
 
 | Message / symptôme | Cause | Solution |
@@ -303,6 +313,16 @@ calendar URL are configured.
 
 If the agent should receive reminders based on their on-call schedule, also fill in *URL de
 l'agenda* on their *Informations SwitchBoard Chat* page (their private ICS calendar URL).
+
+**Or the SwitchBoard Chat calendar.** On the same page, the box *Utiliser l'agenda de SwitchBoard Chat* replaces
+the URL: respondents edit their own hours there (`!schedule` in Element) and SwitchBoard asks the bot for it
+with the committee's token. The box only shows if the SwitchBoard Chat server can keep a calendar (settings:
+`docs/schedule.md` in its repository). It can copy the events of the URL; without a copy, a new calendar is
+empty, so nobody is on duty. Unticking it goes back to the URL.
+With the box ticked, the *schedule administrators* field names who admits respondents and can change other
+people's hours. Only admitted people can be respondents: an administrator writes `!schedule @name` to the bridge,
+and those of a copied calendar are admitted automatically. The *Schedule administrator's guide* link under that
+field explains the job.
 
 ### Troubleshooting
 

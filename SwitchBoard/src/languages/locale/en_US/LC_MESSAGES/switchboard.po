@@ -4100,3 +4100,129 @@ msgstr "the release has no tag"
 #, php-format
 msgid "le tag %s ne mène à aucun commit"
 msgstr "tag %s does not lead to any commit"
+
+msgid "SwitchBoard Chat ne répond pas : le choix de l'agenda n'a pas changé."
+msgstr "SwitchBoard Chat is not answering: the calendar choice has not changed."
+
+msgid "SwitchBoard lit de nouveau l'URL de l'agenda."
+msgstr "SwitchBoard reads the calendar URL again."
+
+msgid "SwitchBoard Chat n'a pas pu préparer l'agenda : le choix n'a pas changé."
+msgstr "SwitchBoard Chat could not prepare the calendar: the choice has not changed."
+
+#, php-format
+msgid "La copie de l'agenda a échoué : %s SwitchBoard continue de lire l'URL."
+msgstr "Copying the calendar failed: %s SwitchBoard keeps reading the URL."
+
+msgid "SwitchBoard lit maintenant l'agenda de SwitchBoard Chat."
+msgstr "SwitchBoard now reads the SwitchBoard Chat calendar."
+
+#, php-format
+msgid "Événements copiés de %s : %d."
+msgstr "Events copied from %s: %d."
+
+#, php-format
+msgid "Laissés de côté, car le titre n'est pas un nom de répondant (%d) : %s"
+msgstr "Left out, because the title is not a respondent name (%d): %s"
+
+msgid "l'URL doit commencer par https://."
+msgstr "the URL must start with https://."
+
+msgid "l'URL mène à un réseau privé."
+msgstr "the URL leads to a private network."
+
+msgid "l'URL ne répond pas."
+msgstr "the URL is not answering."
+
+msgid "l'URL ne donne pas un agenda."
+msgstr "the URL does not give a calendar."
+
+msgid "aucun événement n'a pour titre un nom de répondant."
+msgstr "no event is titled with a respondent name."
+
+msgid "l'agenda est trop gros."
+msgstr "the calendar is too large."
+
+msgid "SwitchBoard Chat a refusé la demande."
+msgstr "SwitchBoard Chat refused the request."
+
+msgid "SwitchBoard Chat ne répond pas. Décochez la case pour revenir à l'URL."
+msgstr "SwitchBoard Chat is not answering. Untick the box to go back to the URL."
+
+#, php-format
+msgid "SwitchBoard Chat a gardé un agenda d'une utilisation précédente (%d événements) : il sera repris."
+msgstr "SwitchBoard Chat kept a calendar from earlier use (%d events): it will be used again."
+
+msgid "SwitchBoard Chat n'a pas encore d'agenda pour ce comité : il sera créé."
+msgstr "SwitchBoard Chat has no calendar for this committee yet: one will be created."
+
+#, php-format
+msgid "Agenda de SwitchBoard Chat : %d plages dans les 60 prochains jours."
+msgstr "SwitchBoard Chat calendar: %d shifts in the next 60 days."
+
+#, php-format
+msgid "SwitchBoard Chat est déjà relié à un agenda %s : %d plages dans les 60 prochains jours."
+msgstr "SwitchBoard Chat is already connected to a %s calendar: %d shifts in the next 60 days."
+
+msgid "Sans copie, l'agenda commence vide : personne ne sera de garde tant que des heures n'y sont pas ajoutées."
+msgstr "Without a copy, the calendar starts empty: nobody will be on duty until hours are added to it."
+
+msgid "Les répondants ne peuvent pas encore se céduler : l'adresse publique (SCHEDULE_PUBLIC_URL) manque sur le serveur SwitchBoard Chat."
+msgstr "Respondents cannot schedule themselves yet: the public address (SCHEDULE_PUBLIC_URL) is missing on the SwitchBoard Chat server."
+
+msgid "SwitchBoard Chat n'a pas donné son agenda."
+msgstr "SwitchBoard Chat did not give its calendar."
+
+msgid "SwitchBoard Chat n'a plus d'agenda pour ce comité : SwitchBoard suit sa dernière copie. Pour en créer un, décochez la case, soumettez, puis cochez-la de nouveau."
+msgstr "SwitchBoard Chat no longer has a calendar for this committee: SwitchBoard follows its last copy. To create one, untick the box, submit, then tick it again."
+
+msgid "un fichier .ics"
+msgstr "an .ics file"
+
+#, php-format
+msgid "Dernière copie : %d événements pris de %s le %s (une répétition compte pour un). Ce qui change là-bas depuis n'est pas repris ici."
+msgstr "Last copy: %d events taken from %s on %s (a repeating one counts once). Later changes there do not come over."
+
+msgid "Adresse ICS de cet agenda (lecture seule, à garder secrète). Cliquez pour copier :"
+msgstr "ICS address of this calendar (read only, keep it secret). Click to copy:"
+
+msgid "Elle donne les 7 derniers jours et les 60 prochains."
+msgstr "It gives the last 7 days and the next 60."
+
+msgid "Utiliser l'agenda de SwitchBoard Chat"
+msgstr "Use the SwitchBoard Chat calendar"
+
+msgid "Copier dans cet agenda les événements d'une URL d'agenda"
+msgstr "Copy the events of a calendar URL into this calendar"
+
+msgid "Aucune URL à copier : indiquez-la, ou décochez la copie pour commencer avec un agenda vide. Le choix de l'agenda n'a pas changé."
+msgstr "No URL to copy: enter it, or untick the copy to start with an empty calendar. The calendar choice did not change."
+
+msgid "SwitchBoard Chat ne répond pas : les administrateurs n'ont pas changé."
+msgstr "SwitchBoard Chat does not answer: the administrators did not change."
+
+#, php-format
+msgid "Aucun compte de ce nom : %s. Les administrateurs n'ont pas changé."
+msgstr "No account by this name: %s. The administrators did not change."
+
+msgid "SwitchBoard Chat a refusé la liste : les administrateurs n'ont pas changé."
+msgstr "SwitchBoard Chat refused the list: the administrators did not change."
+
+msgid "La cédule de ce comité n'a plus d'administrateur."
+msgstr "This committee's schedule has no administrator anymore."
+
+#, php-format
+msgid "Administrateurs de la cédule : %s"
+msgstr "Schedule administrators: %s"
+
+msgid "Administrateurs de la cédule (noms Matrix) :"
+msgstr "Schedule administrators (Matrix names):"
+
+msgid "@prenom, @autre"
+msgstr "@name, @other"
+
+msgid "Ils peuvent admettre de nouveaux répondants (!cedule @nom), changer les horaires, voir l'équipe et importer un agenda. Séparez les noms par des virgules."
+msgstr "They can admit new respondents (!schedule @name), change schedules, see the team and import a calendar. Separate the names with commas."
+
+msgid "Guide de l'administrateur de la cédule"
+msgstr "Schedule administrator's guide"

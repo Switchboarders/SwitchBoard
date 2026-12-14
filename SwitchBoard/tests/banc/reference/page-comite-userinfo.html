@@ -76,10 +76,18 @@
 			  <option value="secreturl" selected>URL secrète (Google / Outlook)</option>
 			  <option value="caldav" >CalDAV (compte cPanel avec authentification)</option>
 			</select> </p>
+<div id="champs-caldav" hidden>
 			<div class="login-title">Nom d'utilisateur CalDAV (requis seulement si Type de calendrier = CalDAV) :</div>
 			<p><input value="" name="calendarusername" type="text" placeholder="agenda@exemple.org"></p>
 			<div class="login-title">Mot de passe CalDAV (requis seulement si Type de calendrier = CalDAV) : <span class='notconfigured'>non configuré</span></div>
 			<p><input value="" name="calendarpassword" type="password" autocomplete="new-password" placeholder="laisser vide pour conserver"></p>
+</div>
+<script>
+// Le compte CalDAV ne sert qu'avec ce type de calendrier ; caché, il reste envoyé tel quel
+document.getElementById('calendartype').addEventListener('change', function () {
+	document.getElementById('champs-caldav').hidden = this.value !== 'caldav';
+});
+</script>
 			<div class="login-title">Courriel de notification/validation :</div>
 			<p><input value="autonome@banc.test" name="validationfeedbackemail" type="text" placeholder="ex.moncourriel@gmail.com (plusieurs adresses séparées par des virgules sont acceptées)"></p>
 			<div class="login-title">Nom du groupe de sonnerie (Maximum 15 caractères):				<div class="tooltip-container">
