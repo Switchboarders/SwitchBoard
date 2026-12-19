@@ -4226,3 +4226,6 @@ msgstr "They can admit new respondents (!schedule @name), change schedules, see 
 
 msgid "Guide de l'administrateur de la cédule"
 msgstr "Schedule administrator's guide"
+
+msgid "Aucun courriel : ce compte ne recevra ni les rapports ni les avis (sonnerie, SMS, SwitchBoard Chat)."
+msgstr "No email address: this account will receive neither reports nor notices (ringing, SMS, SwitchBoard Chat)."

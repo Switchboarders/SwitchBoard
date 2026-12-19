@@ -43,6 +43,9 @@ document.getElementById('calendartype').addEventListener('change', function () {
 </script>
 			<div class="login-title"><?php echo(_("Courriel de notification/validation :"));?></div>
 			<p><input value="<?php echo htmlspecialchars($this->webpageparent->userinformations->validationfeedbackemail);?>" name="validationfeedbackemail" type="text" placeholder="<?php echo(_("ex.moncourriel@gmail.com (plusieurs adresses séparées par des virgules sont acceptées)"));?>"></p>
+<?php if ($this->webpageparent->userinformations->validationfeedbackemail === ''): // un rappel, pas un blocage : ce peut être voulu ?>
+			<div class="alert alert-warning"><?php echo(_("Aucun courriel : ce compte ne recevra ni les rapports ni les avis (sonnerie, SMS, SwitchBoard Chat)."));?></div>
+<?php endif; ?>
 			<div class="login-title"><?php echo(_("Nom du groupe de sonnerie (Maximum 15 caractères):"));?>
 				<div class="tooltip-container">
 				<span class="exclamation-mark">!</span>

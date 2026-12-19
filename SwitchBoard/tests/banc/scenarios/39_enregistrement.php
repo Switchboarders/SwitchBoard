@@ -41,6 +41,12 @@ verifie($reponse['code'] === 303 && enTete($reponse, 'Location') === 'management
 $enregistre = ligneDeLaBd('SELECT ringgroupname, didnumber FROM userinfo WHERE iduser = '.AUTONOME);
 verifie($enregistre['ringgroupname'] === 'Par admin' && $enregistre['didnumber'] === '5145550101', "admin, informations d'un comité : enregistrées pour ce comité");
 
+// --- Sans courriel de retour, la page du compte le dit (l'envoi n'est pas bloqué) ---
+$avis = 'Aucun courriel : ce compte ne recevra';
+verifie(!str_contains(requetePortail($adresseAdmin)['page'], $avis), "courriel présent : aucun avertissement");
+requetePortail($adresseAdmin, array_merge($champs, ['validationfeedbackemail' => '', 'csrf_token' => jetonDuFormulaire($adresseAdmin)]));
+verifie(str_contains(requetePortail($adresseAdmin)['page'], $avis), "courriel vide : la page du compte avertit");
+
 // --- SwitchBoard Chat : une erreur de saisie, puis un envoi accepté ---
 connecterAuPortail('chat');
 $adresse = PORTAIL.'?page=sbchatinfo';
