@@ -525,7 +525,9 @@ foreach ($definitions as [$texte, $table]) {
 verifie($ecarts === [], "point de départ : chaque table a la définition écrite (écarts : ".implode(',', $ecarts).")");
 // puis chaque migration, dans l'ordre des noms
 foreach (glob(APPLI.'/src/updatejson/migrations/*.sql') as $migration) {
-	$mysqli->query(file_get_contents($migration));
+	$mysqli->multi_query(file_get_contents($migration));
+	while ($mysqli->next_result()) {
+	}
 }
 $ecarts = array_values(array_filter($tablesAttendues, fn($table) => $installees[$table] !== $definitionDe($table)));
 verifie($ecarts === [], "installation neuve : chaque table est celle du point de départ suivi des migrations (écarts : ".implode(',', $ecarts).")");
