@@ -106,7 +106,7 @@ La variable d'environnement `SB_UPDATE_BRANCH` fait suivre une branche de dével
 - Le commit installé est noté dans `src/updatejson/commitInstalle.txt`, écrit par la mise à jour et jamais suivi par Git. Une mise à jour ordinaire le fait disparaître avec l'ancien `src/`.
 - La console affiche une ligne « Mode de développement » avec la branche et le commit (le commit installé et celui de la branche, s'ils diffèrent) : si elle apparaît, la ligne `SetEnv` est encore là.
 - Ce mode suit la branche et non les releases : pour essayer le chemin des releases, retirer d'abord la ligne `SetEnv`.
-- Si GitHub ne donne pas le commit (branche inconnue, GitHub injoignable), la mise à jour retombe sur le nom de la branche et la comparaison des numéros.
+- Si GitHub ne donne pas le commit (branche inconnue, GitHub injoignable), la console et la mise à jour le disent, et rien n'est installé.
 - Une migration de la branche s'applique comme les autres. Pour rejouer une migration qu'on corrige pendant l'essai : défaire ce qu'elle a fait, puis retirer sa ligne de la table `migrations_appliquees` ; sinon la mise à jour refuse le fichier modifié.
 - À la fin de l'essai, retirer la ligne `SetEnv`.
 

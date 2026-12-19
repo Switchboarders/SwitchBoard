@@ -113,6 +113,9 @@ class AdminPanel{
 			$lignes[] = $installe === $distant
 				? sprintf(_("Mode de développement (SB_UPDATE_BRANCH) : branche %s, commit %s"), $branche, $installe)
 				: sprintf(_("Mode de développement (SB_UPDATE_BRANCH) : branche %s, commit installé %s, commit de la branche %s"), $branche, $installe, $distant);
+			if ($depot->getDerniereErreur() !== '') {
+				$lignes[] = $depot->getDerniereErreur();
+			}
 		}
 		return $lignes;
 	}

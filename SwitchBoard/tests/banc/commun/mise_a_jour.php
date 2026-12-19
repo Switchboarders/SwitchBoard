@@ -112,11 +112,11 @@ function miseAJourParSsh(string $optionsPhp = '', string $branche = ''): array {
 }
 
 // Ce que la console verrait : checkNewVersionAvailable() sous www-data, avec ou sans branche de développement.
-// Retourne « true » ou « false », suivi de la ligne du mode de développement si elle s'applique.
+// Retourne « true » ou « false », suivi de la ligne du mode de développement si elle s'applique, puis de l'erreur.
 function consoleVoitUneMiseAJour(string $branche = ''): string {
 	$code = 'require "'.APPLI.'/src/commun/lesconstantes.php"; require SRC_DIRECTORY."updatemanager.php";'
 		.' $g = new UpdateManager(); var_export($g->checkNewVersionAvailable());'
-		.' echo " ", (string)$g->shaAComparer(), " ", $g->lireShaInstalle();';
+		.' echo " ", (string)$g->shaAComparer(), " ", $g->lireShaInstalle(), " ", $g->getDerniereErreur();';
 	$env = $branche === '' ? '' : 'SB_UPDATE_BRANCH='.escapeshellarg($branche).' ';
 	exec('su -s /bin/sh www-data -c '.escapeshellarg($env.'php -r '.escapeshellarg($code)).' 2>&1', $sortie);
 	return trim(implode(' ', $sortie));

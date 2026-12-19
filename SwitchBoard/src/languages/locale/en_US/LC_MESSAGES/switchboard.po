@@ -4229,3 +4229,6 @@ msgstr "Schedule administrator's guide"
 
 msgid "Aucun courriel : ce compte ne recevra ni les rapports ni les avis (sonnerie, SMS, SwitchBoard Chat)."
 msgstr "No email address: this account will receive neither reports nor notices (ringing, SMS, SwitchBoard Chat)."
+
+msgid "GitHub n'a pas donné le commit de la branche %s (branche introuvable, GitHub en panne ou limite de requêtes)."
+msgstr "GitHub did not give the commit of branch %s (branch not found, GitHub down or rate limit)."

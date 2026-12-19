@@ -62,7 +62,8 @@ class UpdateManager {
 	 *
 	 * @return array{ref:string, sha:?string} 'sha' est null quand 'ref' est une branche
 	 * (aucune vérification d'intégrité possible dans ce cas).
-	 * @throws RuntimeException Si GitHub n'a pas pu dire quelle est la dernière release.
+	 * @throws RuntimeException Si GitHub n'a pas pu dire quelle est la dernière release, ou n'a pas donné le commit de
+	 * la branche de développement.
 	 */
 	public function resolveRef(): array {
 		if ($this->refResolue !== null) {
@@ -70,9 +71,12 @@ class UpdateManager {
 		}
 		$brancheDev = $this->brancheDeDeveloppement();
 		if ($brancheDev !== null) {
-			// GitHub ne donne pas le SHA : on retombe sur le nom de la branche et la comparaison des numéros
+			// Pas de repli sur le nom de la branche : sans commit, rien ne dirait ce qui s'installe
 			$sha = $this->repomanagerobject->getShaDeBranche($this->ownerRepo, $this->repoName, $brancheDev);
-			$this->refResolue = $sha === false ? ['ref' => $brancheDev, 'sha' => null] : ['ref' => $sha, 'sha' => $sha];
+			if ($sha === false) {
+				throw new RuntimeException(sprintf(_("GitHub n'a pas donné le commit de la branche %s (branche introuvable, GitHub en panne ou limite de requêtes)."), $brancheDev));
+			}
+			$this->refResolue = ['ref' => $sha, 'sha' => $sha];
 			return $this->refResolue;
 		}
 		$release = $this->repomanagerobject->getLatestRelease($this->ownerRepo, $this->repoName);
@@ -93,11 +97,19 @@ class UpdateManager {
 	}
 
 	/**
-	 * Mode de développement seulement : le SHA du dernier commit de la branche, si GitHub l'a donné. La mise à
-	 * jour compare alors les commits et non les numéros de version : chaque push se voit, sans monter le numéro.
+	 * Mode de développement seulement : le SHA du dernier commit de la branche, ou null si GitHub ne l'a pas donné
+	 * (getDerniereErreur() dit alors pourquoi, après checkNewVersionAvailable()). La mise à jour compare les commits
+	 * et non les numéros de version : chaque push se voit, sans monter le numéro.
 	 */
 	public function shaAComparer(): ?string {
-		return $this->brancheDeDeveloppement() === null ? null : $this->resolveRef()['sha'];
+		if ($this->brancheDeDeveloppement() === null) {
+			return null;
+		}
+		try {
+			return $this->resolveRef()['sha'];
+		} catch (RuntimeException $e) {
+			return null;
+		}
 	}
 
 	/**

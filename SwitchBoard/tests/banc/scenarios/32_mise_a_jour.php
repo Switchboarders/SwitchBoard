@@ -419,10 +419,14 @@ $ssh = miseAJourParSsh('', $branche);
 verifie($ssh['code'] !== 0 && str_contains($ssh['sortie'], 'ne correspond pas'), "branche, archive d'un autre commit : refusée (".$ssh['sortie'].")");
 verifie(is_file(APPLI.'/src/marqueur-commit-deux') && commitInstalle() === $shaDeux, "branche, archive d'un autre commit : le code installé ne bouge pas");
 
-// GitHub ne donne pas le commit (branche inconnue) : on retombe sur la comparaison des numéros, comme avant
+// GitHub ne donne pas le commit (branche inconnue) : une erreur claire, et rien ne s'installe
 unlink(ETAT_BANC.'/github/branche.json');
+$erreur = "pas donné le commit de la branche $branche";
+$console = consoleVoitUneMiseAJour($branche);
+verifie(str_contains($console, 'false') && str_contains($console, $erreur), "branche inconnue de GitHub : la console n'offre rien et dit pourquoi ($console)");
 $ssh = miseAJourParSsh('', $branche);
-verifie($ssh['code'] === 0 && str_contains($ssh['sortie'], 'déjà à jour') && !str_contains($ssh['sortie'], 'Branche de développement'), "branche inconnue de GitHub : les numéros décident (".$ssh['sortie'].")");
+verifie($ssh['code'] !== 0 && str_contains($ssh['sortie'], $erreur), "branche inconnue de GitHub : la mise à jour échoue et dit pourquoi (".$ssh['sortie'].")");
+verifie(is_file(APPLI.'/src/marqueur-commit-deux') && commitInstalle() === $shaDeux, "branche inconnue de GitHub : le code installé ne bouge pas");
 
 // Sans SB_UPDATE_BRANCH, rien ne change : les numéros décident, même sur un serveur qui a suivi une branche
 publierBranche($shaUn);
