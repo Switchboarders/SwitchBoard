@@ -1,14 +1,177 @@
-# Configuration de SwitchBoard Chat (SBChat) et Matrix Authentication Service (MAS) / SBChat & MAS setup
+# SBChat & MAS setup / Configuration de SwitchBoard Chat (SBChat) et Matrix Authentication Service (MAS)
+
+SBChat and MAS are two **external** servers, separate from SwitchBoard and not included in this
+repository: SwitchBoard connects to them as a REST client but does not host or install them.
+This guide covers only the SwitchBoard side (which fields to fill in, in which order) — setting
+up your own SBChat and MAS servers is an external prerequisite.
 
 SBChat et MAS sont deux serveurs **externes**, distincts de SwitchBoard et non inclus dans ce
 dépôt : SwitchBoard s'y connecte comme client (API REST), mais ne les héberge pas et ne les
 installe pas. Ce guide couvre uniquement le côté SwitchBoard (les champs à remplir, l'ordre des
 étapes) — l'installation de vos serveurs SBChat et MAS eux-mêmes est un prérequis externe.
 
-SBChat and MAS are two **external** servers, separate from SwitchBoard and not included in this
-repository: SwitchBoard connects to them as a REST client but does not host or install them.
-This guide covers only the SwitchBoard side (which fields to fill in, in which order) — setting
-up your own SBChat and MAS servers is an external prerequisite.
+---
+
+## Procedure (English)
+
+### 1. Prerequisites
+
+Before starting, you must already have:
+- A running **SBChat** server, reachable over HTTPS (e.g. `https://myserver.org:3443`),
+  exposing its API at `{address}/sbchat_api`.
+- A **bootstrap ("admin") SBChat API token**, obtained directly from your SBChat server's own
+  setup process (SwitchBoard cannot generate this very first token itself — see §3).
+- (Optional, only if you'll manage agents' Matrix accounts from SwitchBoard) A running **MAS**
+  (Matrix Authentication Service) server, and an OAuth2 client (ID + secret) already
+  registered on the MAS side with `urn:mas:admin` scope. That registration happens entirely on
+  the MAS side — SwitchBoard only ever uses an ID/secret that already exists.
+- If SBChat or MAS uses a self-signed TLS certificate, nothing to prepare in advance: once the
+  server address is configured (§3), the admin console can fetch and trust that certificate in
+  one click (§4). A manual setting (`$sbchatcabundle` / `SB_SBCHAT_CA_BUNDLE`) is still
+  available for when SwitchBoard can't reach the server directly (firewall) — see
+  [README.md](README.md) or [Docker/README.md](Docker/README.md#sbchat-certificate).
+
+### 2. Encryption settings
+
+In `.env` (Docker) or `config/config.php`:
+- `APP_ENCRYPTION_KEY` (`$appencryptionkey`): strongly recommended. Encrypts the stored SBChat
+  token and MAS credentials at rest. Without it, these secrets stay in plaintext in the
+  database.
+
+### 3. Configure the administrator account (bootstrap token + MAS)
+
+**Important:** the MAS credentials (`masurl`, `masclientid`, `massecret`) are stored per user
+in the database, but the code **always reads them from whoever is currently logged in and
+performing the action** — never from the target agent's account. In practice this means:
+**fill in these three fields on YOUR OWN admin account**, not on an agent's. Filling them in
+elsewhere has no effect.
+
+1. Log in with an administrator account.
+2. Menu → *Informations SwitchBoard Chat du compte* (`?page=sbchatinfo`).
+3. Fill in, on your own account:
+   - **Token API SB Chat**: paste the bootstrap token you obtained in step 1.
+   - **Adresse du serveur SwitchBoardChat**: e.g. `https://myserver.org:3443`.
+   - **URL du serveur MAS**, **ID du client MAS**, **SECRET du client MAS** (only if you plan
+     to manage agents' Matrix accounts — see §5).
+4. Submit. Write-once fields (token, secret) show "configuré" once saved; leaving them blank
+   on a later save keeps the existing value.
+
+### 4. Trust the self-signed certificate (if needed)
+
+Skip this step if SBChat/MAS uses a normal certificate (Let's Encrypt, etc.).
+
+Once the SwitchBoard Chat server address is configured (§3), the admin console can trust its
+certificate directly, without touching `config.php` or transferring any file:
+
+1. Menu → *SwitchBoard Chat* → *Certificat SwitchBoard Chat / MAS* (`?page=sbchatcertificate`,
+   admin only).
+2. Click *Vérifier le certificat du serveur*. SwitchBoard connects to the address configured in
+   the previous step and shows a **preview** of the certificate it currently presents (the
+   actual host:port contacted, subject, alternative names, expiration date, fingerprint) —
+   nothing is trusted yet at this point.
+3. **Check the preview before continuing**, especially if a warning saying the certificate
+   "does NOT seem to match the expected server" appears: that means the certificate obtained
+   doesn't cover the hostname that was contacted, typically because the configured address is
+   missing its port and ends up connecting to a different service on the same domain. If that
+   happens, click *Annuler* (cancel), fix the server address (§3), and try again instead of
+   trusting it.
+4. If the preview looks right, click *Oui, approuver ce certificat* (yes, trust this
+   certificate).
+5. When the certificate is later renewed (expires), come back to this page and repeat the same
+   steps — no need to redo the manual process.
+
+If SwitchBoard can't reach the SBChat/MAS server directly (firewall), the same page offers an
+alternative: paste in the contents of a `.pem` file obtained another way (e.g.
+`openssl s_client -connect yourserver:port | openssl x509`, run from a machine that does have
+access to the server) — a preview is shown the same way before trusting it.
+
+**If SBChat/MAS's certificate becomes a real certificate issued by a recognized authority**
+(e.g. you move from self-signed to Let's Encrypt), remove the trusted certificate here instead
+of leaving it in place. Trusting one specific certificate makes SwitchBoard trust ONLY that
+exact file, instead of the system's normal trust — at the next renewal (60-90 days for Let's
+Encrypt), the new certificate won't match anymore and the connection will fail again, even
+though the new certificate is perfectly valid. This page detects that case automatically (it
+shows "Ce certificat n'est pas auto-signé") and offers a *Supprimer le certificat approuvé*
+(remove the trusted certificate) button: after removing it, SwitchBoard uses the system's normal
+trust, which keeps working on its own through renewals.
+
+**If `SB_SBCHAT_CA_BUNDLE` is already set** (typically a Docker deployment that already wires
+it into `.env`): that environment variable always takes priority over what this page saves, so
+the page detects this, shows a warning with the variable's current value, and hides the buttons
+instead of offering an action with no effect. To manage the certificate from the page instead,
+remove `SB_SBCHAT_CA_BUNDLE` from `.env` (Docker, then run `./up.sh` again) or from your
+server's environment configuration (manual install), then reload the page.
+
+### 5. Add an agent
+
+For each agent who needs SBChat (SMS, macros, on-call respondents):
+
+1. **Hard prerequisite**: first fill in their voip.ms username, voip.ms API password, and DID
+   number under *Informations du compte* (`?page=userinfo&iduser=X`). Without all three, the
+   token request fails with *"Veuillez remplir votre nom d'utilisateur voip.ms ainsi que votre
+   mot de passe API et votre DID..."*.
+2. In the admin console (`?page=adminpanel`), find the agent in the user list and click
+   *SwitchBoard Chat informations*.
+3. Click *Demander une token API* (admin-only). SwitchBoard then automatically calls your
+   SBChat server's API, authenticating the request with **your own** token (from §3), and
+   stores the newly-minted token directly on the agent's account — nothing to copy/paste
+   manually.
+
+### 6. Agent's Matrix account (optional)
+
+If you also want to create or manage the agent's Matrix login (chat credentials):
+
+1. Menu → *Gérer les utilisateurs du serveur Matrix* (`?page=manageuserssbchat`).
+2. Fill in the Matrix username's local part (e.g. `jdupont` for `@jdupont:matrix.org`), the
+   password, and optionally the email.
+3. Submit: if the Matrix account doesn't exist yet, it's created; if it already exists, its
+   password and/or email are updated.
+
+Reminder: this action also uses the MAS credentials from **your own admin account** (§3), not
+the agent's.
+
+### 7. Configure the voip.ms SMS hook
+
+1. Go back to the agent's *Informations SwitchBoard Chat* page (`?page=sbchatinfo&iduser=X`),
+   now that their token is configured (§5).
+2. Copy the *Hook SMS à copier/coller dans votre DID voip.ms* link shown on the page.
+3. In the voip.ms portal, under that agent's DID management (SMS/MMS), paste this URL as the
+   SMS callback URL.
+4. Use the *Tester le hook* link on the same SwitchBoard page: the resulting page should
+   return `ok`.
+
+### 8. Enable automatic syncing
+
+Under *Définir les services utilisés par un utilisateur* (`?page=userservice&iduser=X`), check
+*Mise à jour de SwitchBoard Chat*. Without this box checked, the cron jobs
+(`refreshsbchat.php`, `sendnotificationsbchat.php`) skip this agent even if their token and
+calendar URL are configured.
+
+If the agent should receive reminders based on their on-call schedule, also fill in *URL de
+l'agenda* on their *Informations SwitchBoard Chat* page (their private ICS calendar URL).
+
+**Or the SwitchBoard Chat calendar.** On the same page, the box *Utiliser l'agenda de SwitchBoard Chat* replaces
+the URL: respondents edit their own hours there (`!schedule` in Element) and SwitchBoard asks the bot for it
+with the committee's token. The box only shows if the SwitchBoard Chat server can keep a calendar (settings:
+`docs/schedule.md` in its repository). It can copy the events of the URL; without a copy, a new calendar is
+empty, so nobody is on duty. Unticking it goes back to the URL.
+With the box ticked, the *schedule administrators* field names who admits respondents and can change other
+people's hours. Only admitted people can be respondents: an administrator writes `!schedule @name` to the bridge,
+and those of a copied calendar are admitted automatically. The *Schedule administrator's guide* link under that
+field explains the job.
+
+### Troubleshooting
+
+| Message / symptom | Cause | Fix |
+|---|---|---|
+| "sbchatapitoken is empty" / "Please make sure the user requesting a token as already an admin token set." | The **currently logged-in** account (the one clicking "Demander une token API") has no SBChat token configured on its own account yet. | Configure the bootstrap token on the admin account itself first (§3). |
+| "Veuillez remplir votre nom d'utilisateur voip.ms ainsi que votre mot de passe API et votre DID..." | The target agent's voip.ms info is incomplete. | Fill in `?page=userinfo&iduser=X` for that agent (§5, step 1). |
+| "Something went wrong" after requesting a token | The SBChat server rejected or didn't respond correctly (wrong address, invalid token, unreachable server). | Check the server address and the admin account's token; test network connectivity to the SBChat server. |
+| cURL error #60 or #77 | Untrusted self-signed TLS certificate (or an invalid certificate path). | Use *Certificat SwitchBoard Chat / MAS* in the admin console (§4) to trust it in one click, or see the "Self-signed SBChat certificate" section of [README.md](README.md) or [Docker/README.md](Docker/README.md#sbchat-certificate) for the manual method. |
+| cURL error #60: "SSL: no alternative certificate subject name matches target hostname" (even after trusting the certificate) | The SBChat/MAS server's own self-signed certificate has no Subject Alternative Name (SAN) extension — only a CN. Recent OpenSSL/curl versions require a SAN match and ignore CN alone. | Regenerate the certificate **on the SBChat/MAS server**, adding `-addext "subjectAltName=DNS:your-domain-name"` to the `openssl req` command, then go back to *Certificat SwitchBoard Chat / MAS* (§4) to trust the new one. |
+| Same error, but the trusted certificate (§4) has a subject/SAN that doesn't match *any* name related to your SBChat/MAS server | The server address (§3) is incomplete (missing port): the automatic fetch connected to port 443 by default, a completely different service on the same domain, and its certificate got trusted by mistake. | Fix the server address (§3, with the correct port, e.g. `:3443`), then redo §4 — the preview shown before trusting now displays the exact host:port contacted and warns if the certificate doesn't match, to prevent repeating this mistake. |
+| MAS fields look "configured" but Matrix actions still fail | They were filled in on the agent's account instead of the admin account performing the action. | Fill in `masurl`/`masclientid`/`massecret` on the admin account itself (§3), not the agent's. |
+| "Macros SwitchBoard Chat du compte" form also shows MAS fields | That form (`?page=sbchatmacros`) contains an older, separate copy of the MAS fields, distinct from the main form. Treat `?page=sbchatinfo` as the source of truth. | Always use `?page=sbchatinfo` (§3) to configure MAS. |
 
 ---
 
@@ -173,166 +336,3 @@ cédule*, sous ce champ, explique la tâche.
 | Même erreur, mais le certificat approuvé (§4) a un sujet/SAN qui ne correspond à *aucun* nom lié à votre serveur SBChat/MAS | L'adresse du serveur (§3) est incomplète (port manquant) : la récupération automatique s'est connectée par défaut au port 443, un tout autre service du même domaine, et son certificat a été approuvé par erreur. | Corrigez l'adresse du serveur (§3, avec le bon port, ex. `:3443`), puis refaites §4 — l'aperçu affiché avant l'approbation indique l'hôte:port exact contacté et avertit si le certificat ne correspond pas, pour éviter de refaire cette erreur. |
 | Les champs MAS semblent "configurés" mais les actions Matrix échouent quand même | Ils ont été remplis sur le compte de l'agent au lieu du compte admin qui effectue l'action. | Remplissez `masurl`/`masclientid`/`massecret` sur le compte admin lui-même (§3), pas sur celui de l'agent. |
 | Formulaire "Macros SwitchBoard Chat du compte" affiche aussi des champs MAS | Ce formulaire (`?page=sbchatmacros`) contient une copie ancienne des champs MAS, distincte du formulaire principal. Considérez `?page=sbchatinfo` comme la référence à utiliser pour les identifiants MAS. | Utilisez toujours `?page=sbchatinfo` (§3) pour configurer MAS. |
-
----
-
-## Procedure (English)
-
-### 1. Prerequisites
-
-Before starting, you must already have:
-- A running **SBChat** server, reachable over HTTPS (e.g. `https://myserver.org:3443`),
-  exposing its API at `{address}/sbchat_api`.
-- A **bootstrap ("admin") SBChat API token**, obtained directly from your SBChat server's own
-  setup process (SwitchBoard cannot generate this very first token itself — see §3).
-- (Optional, only if you'll manage agents' Matrix accounts from SwitchBoard) A running **MAS**
-  (Matrix Authentication Service) server, and an OAuth2 client (ID + secret) already
-  registered on the MAS side with `urn:mas:admin` scope. That registration happens entirely on
-  the MAS side — SwitchBoard only ever uses an ID/secret that already exists.
-- If SBChat or MAS uses a self-signed TLS certificate, nothing to prepare in advance: once the
-  server address is configured (§3), the admin console can fetch and trust that certificate in
-  one click (§4). A manual setting (`$sbchatcabundle` / `SB_SBCHAT_CA_BUNDLE`) is still
-  available for when SwitchBoard can't reach the server directly (firewall) — see
-  [README.md](README.md) or [Docker/README.md](Docker/README.md#sbchat-certificate).
-
-### 2. Encryption settings
-
-In `.env` (Docker) or `config/config.php`:
-- `APP_ENCRYPTION_KEY` (`$appencryptionkey`): strongly recommended. Encrypts the stored SBChat
-  token and MAS credentials at rest. Without it, these secrets stay in plaintext in the
-  database.
-
-### 3. Configure the administrator account (bootstrap token + MAS)
-
-**Important:** the MAS credentials (`masurl`, `masclientid`, `massecret`) are stored per user
-in the database, but the code **always reads them from whoever is currently logged in and
-performing the action** — never from the target agent's account. In practice this means:
-**fill in these three fields on YOUR OWN admin account**, not on an agent's. Filling them in
-elsewhere has no effect.
-
-1. Log in with an administrator account.
-2. Menu → *Informations SwitchBoard Chat du compte* (`?page=sbchatinfo`).
-3. Fill in, on your own account:
-   - **Token API SB Chat**: paste the bootstrap token you obtained in step 1.
-   - **Adresse du serveur SwitchBoardChat**: e.g. `https://myserver.org:3443`.
-   - **URL du serveur MAS**, **ID du client MAS**, **SECRET du client MAS** (only if you plan
-     to manage agents' Matrix accounts — see §5).
-4. Submit. Write-once fields (token, secret) show "configuré" once saved; leaving them blank
-   on a later save keeps the existing value.
-
-### 4. Trust the self-signed certificate (if needed)
-
-Skip this step if SBChat/MAS uses a normal certificate (Let's Encrypt, etc.).
-
-Once the SwitchBoard Chat server address is configured (§3), the admin console can trust its
-certificate directly, without touching `config.php` or transferring any file:
-
-1. Menu → *SwitchBoard Chat* → *Certificat SwitchBoard Chat / MAS* (`?page=sbchatcertificate`,
-   admin only).
-2. Click *Vérifier le certificat du serveur*. SwitchBoard connects to the address configured in
-   the previous step and shows a **preview** of the certificate it currently presents (the
-   actual host:port contacted, subject, alternative names, expiration date, fingerprint) —
-   nothing is trusted yet at this point.
-3. **Check the preview before continuing**, especially if a warning saying the certificate
-   "does NOT seem to match the expected server" appears: that means the certificate obtained
-   doesn't cover the hostname that was contacted, typically because the configured address is
-   missing its port and ends up connecting to a different service on the same domain. If that
-   happens, click *Annuler* (cancel), fix the server address (§3), and try again instead of
-   trusting it.
-4. If the preview looks right, click *Oui, approuver ce certificat* (yes, trust this
-   certificate).
-5. When the certificate is later renewed (expires), come back to this page and repeat the same
-   steps — no need to redo the manual process.
-
-If SwitchBoard can't reach the SBChat/MAS server directly (firewall), the same page offers an
-alternative: paste in the contents of a `.pem` file obtained another way (e.g.
-`openssl s_client -connect yourserver:port | openssl x509`, run from a machine that does have
-access to the server) — a preview is shown the same way before trusting it.
-
-**If SBChat/MAS's certificate becomes a real certificate issued by a recognized authority**
-(e.g. you move from self-signed to Let's Encrypt), remove the trusted certificate here instead
-of leaving it in place. Trusting one specific certificate makes SwitchBoard trust ONLY that
-exact file, instead of the system's normal trust — at the next renewal (60-90 days for Let's
-Encrypt), the new certificate won't match anymore and the connection will fail again, even
-though the new certificate is perfectly valid. This page detects that case automatically (it
-shows "Ce certificat n'est pas auto-signé") and offers a *Supprimer le certificat approuvé*
-(remove the trusted certificate) button: after removing it, SwitchBoard uses the system's normal
-trust, which keeps working on its own through renewals.
-
-**If `SB_SBCHAT_CA_BUNDLE` is already set** (typically a Docker deployment that already wires
-it into `.env`): that environment variable always takes priority over what this page saves, so
-the page detects this, shows a warning with the variable's current value, and hides the buttons
-instead of offering an action with no effect. To manage the certificate from the page instead,
-remove `SB_SBCHAT_CA_BUNDLE` from `.env` (Docker, then run `./up.sh` again) or from your
-server's environment configuration (manual install), then reload the page.
-
-### 5. Add an agent
-
-For each agent who needs SBChat (SMS, macros, on-call respondents):
-
-1. **Hard prerequisite**: first fill in their voip.ms username, voip.ms API password, and DID
-   number under *Informations du compte* (`?page=userinfo&iduser=X`). Without all three, the
-   token request fails with *"Veuillez remplir votre nom d'utilisateur voip.ms ainsi que votre
-   mot de passe API et votre DID..."*.
-2. In the admin console (`?page=adminpanel`), find the agent in the user list and click
-   *SwitchBoard Chat informations*.
-3. Click *Demander une token API* (admin-only). SwitchBoard then automatically calls your
-   SBChat server's API, authenticating the request with **your own** token (from §3), and
-   stores the newly-minted token directly on the agent's account — nothing to copy/paste
-   manually.
-
-### 6. Agent's Matrix account (optional)
-
-If you also want to create or manage the agent's Matrix login (chat credentials):
-
-1. Menu → *Gérer les utilisateurs du serveur Matrix* (`?page=manageuserssbchat`).
-2. Fill in the Matrix username's local part (e.g. `jdupont` for `@jdupont:matrix.org`), the
-   password, and optionally the email.
-3. Submit: if the Matrix account doesn't exist yet, it's created; if it already exists, its
-   password and/or email are updated.
-
-Reminder: this action also uses the MAS credentials from **your own admin account** (§3), not
-the agent's.
-
-### 7. Configure the voip.ms SMS hook
-
-1. Go back to the agent's *Informations SwitchBoard Chat* page (`?page=sbchatinfo&iduser=X`),
-   now that their token is configured (§5).
-2. Copy the *Hook SMS à copier/coller dans votre DID voip.ms* link shown on the page.
-3. In the voip.ms portal, under that agent's DID management (SMS/MMS), paste this URL as the
-   SMS callback URL.
-4. Use the *Tester le hook* link on the same SwitchBoard page: the resulting page should
-   return `ok`.
-
-### 8. Enable automatic syncing
-
-Under *Définir les services utilisés par un utilisateur* (`?page=userservice&iduser=X`), check
-*Mise à jour de SwitchBoard Chat*. Without this box checked, the cron jobs
-(`refreshsbchat.php`, `sendnotificationsbchat.php`) skip this agent even if their token and
-calendar URL are configured.
-
-If the agent should receive reminders based on their on-call schedule, also fill in *URL de
-l'agenda* on their *Informations SwitchBoard Chat* page (their private ICS calendar URL).
-
-**Or the SwitchBoard Chat calendar.** On the same page, the box *Utiliser l'agenda de SwitchBoard Chat* replaces
-the URL: respondents edit their own hours there (`!schedule` in Element) and SwitchBoard asks the bot for it
-with the committee's token. The box only shows if the SwitchBoard Chat server can keep a calendar (settings:
-`docs/schedule.md` in its repository). It can copy the events of the URL; without a copy, a new calendar is
-empty, so nobody is on duty. Unticking it goes back to the URL.
-With the box ticked, the *schedule administrators* field names who admits respondents and can change other
-people's hours. Only admitted people can be respondents: an administrator writes `!schedule @name` to the bridge,
-and those of a copied calendar are admitted automatically. The *Schedule administrator's guide* link under that
-field explains the job.
-
-### Troubleshooting
-
-| Message / symptom | Cause | Fix |
-|---|---|---|
-| "sbchatapitoken is empty" / "Please make sure the user requesting a token as already an admin token set." | The **currently logged-in** account (the one clicking "Demander une token API") has no SBChat token configured on its own account yet. | Configure the bootstrap token on the admin account itself first (§3). |
-| "Veuillez remplir votre nom d'utilisateur voip.ms ainsi que votre mot de passe API et votre DID..." | The target agent's voip.ms info is incomplete. | Fill in `?page=userinfo&iduser=X` for that agent (§5, step 1). |
-| "Something went wrong" after requesting a token | The SBChat server rejected or didn't respond correctly (wrong address, invalid token, unreachable server). | Check the server address and the admin account's token; test network connectivity to the SBChat server. |
-| cURL error #60 or #77 | Untrusted self-signed TLS certificate (or an invalid certificate path). | Use *Certificat SwitchBoard Chat / MAS* in the admin console (§4) to trust it in one click, or see the "Self-signed SBChat certificate" section of [README.md](README.md) or [Docker/README.md](Docker/README.md#sbchat-certificate) for the manual method. |
-| cURL error #60: "SSL: no alternative certificate subject name matches target hostname" (even after trusting the certificate) | The SBChat/MAS server's own self-signed certificate has no Subject Alternative Name (SAN) extension — only a CN. Recent OpenSSL/curl versions require a SAN match and ignore CN alone. | Regenerate the certificate **on the SBChat/MAS server**, adding `-addext "subjectAltName=DNS:your-domain-name"` to the `openssl req` command, then go back to *Certificat SwitchBoard Chat / MAS* (§4) to trust the new one. |
-| Same error, but the trusted certificate (§4) has a subject/SAN that doesn't match *any* name related to your SBChat/MAS server | The server address (§3) is incomplete (missing port): the automatic fetch connected to port 443 by default, a completely different service on the same domain, and its certificate got trusted by mistake. | Fix the server address (§3, with the correct port, e.g. `:3443`), then redo §4 — the preview shown before trusting now displays the exact host:port contacted and warns if the certificate doesn't match, to prevent repeating this mistake. |
-| MAS fields look "configured" but Matrix actions still fail | They were filled in on the agent's account instead of the admin account performing the action. | Fill in `masurl`/`masclientid`/`massecret` on the admin account itself (§3), not the agent's. |
-| "Macros SwitchBoard Chat du compte" form also shows MAS fields | That form (`?page=sbchatmacros`) contains an older, separate copy of the MAS fields, distinct from the main form. Treat `?page=sbchatinfo` as the source of truth. | Always use `?page=sbchatinfo` (§3) to configure MAS. |

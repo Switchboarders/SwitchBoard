@@ -1,8 +1,115 @@
-# Tests d'installation Docker / Docker install tests
+# Docker install tests / Tests d'installation Docker
+
+**English** · [Français](#francais)
+
+Run these after any significant change (Dockerfiles, docker-compose, up.sh, up.ps1, startup scripts)
+to make sure the install still works everywhere.
+
+| Script | Duration | What it checks |
+|---|---|---|
+| `static.sh` | seconds | Script syntax, valid compose files (every combination), line endings protected for Windows (`.gitattributes`, real clone with `core.autocrlf=true`), encoding of `up.ps1`/`up.cmd`. |
+| `run-linux.sh` | ~15 min per distribution | Real install on Debian, Ubuntu, Fedora, Rocky, Alpine and Arch (one Docker-in-Docker "machine" per distribution, with that distribution's Docker). |
+| `run-linux.sh --distros pi` | ~1 h | 64-bit Raspberry Pi OS: every image built and started as ARM64 under QEMU emulation (added to the kernel for the duration of the test, then removed). Not in the default list, because it is slow. |
+| `run-lan.sh` | ~15 min | Real local network: one install (Debian) on this computer, published ports (18080/18443), opened from other computers on the network over SSH (arch-desktop on Linux, vieuxpcwindows on Windows): https redirect, page, admin login. |
+| `run-windows.sh` | ~15 min (~2 min without Docker Desktop) | `tests/install/windows.ps1` on a Windows PC over SSH (Windows PowerShell 5.1). |
+
+```bash
+cd Docker
+./tests/install/static.sh
+./tests/install/run-linux.sh                       # every distribution
+./tests/install/run-linux.sh --distros "debian alpine" --keep   # a few, keeping the containers
+./tests/install/run-lan.sh                         # real local network (clients: arch-desktop, vieuxpcwindows)
+./tests/install/run-windows.sh                     # vieuxpcwindows through arch-desktop
+./tests/install/run-windows.sh --sans-installation # quick checks, without a full install
+./tests/install/run-windows.sh monpc ""            # another PC, direct SSH connection
+```
+
+The tests ask GitHub whether the repository is public and set their expectations accordingly: without a
+token, either an install (public repository) or a clear refusal (private repository). While the repository is
+private, the Linux tests take the token from `SB_GITHUB_TOKEN` or, failing that, from the GitHub CLI session
+(`gh auth token`). It only goes into the disposable test machines.
+
+Each script prints `PASS`/`FAIL` per check and a summary, and exits with an error if anything failed.
+The `run-linux.sh` logs are in `tests/install/results/<distribution>/` (ignored by git).
+
+### run-linux.sh: what is checked, for each distribution
+
+The `Docker/` folder is copied as a `git clone` would produce it, then:
+
+**Standalone mode** (`./up.sh --non-interactive`):
+- no questions, waits until SwitchBoard is ready; the 5 containers run; the `web` network is created;
+- `.env`: random passwords, 32-byte `APP_ENCRYPTION_KEY`, remembered mode, IP address in the certificate;
+- from another "device" on the network: `http://` redirects to `https://`, `https://localhost`,
+  `https://<IP>` and `https://<machine name>` answer, the certificate covers the IP address;
+- first admin account created through the form, login, wrong password refused;
+- `diagnostic.sh` report: sections present, no password, key or token;
+- cron running, php-fpm not running as root;
+- running `up.sh` again changes nothing (same secrets); `docker compose restart` and `down` + `up.sh` keep the data;
+- port 80 already taken: `up.sh` stops with an explanation.
+
+**Reverse-proxy mode** (`--mode=reverse-proxy`, in a folder with spaces and accents): 3 containers, ports 80/443
+left free, `sb_web_server` reachable on the `web` network.
+
+**User mistakes and failures** (Debian): each case must stop with a clear message, without
+leaving a broken state:
+- `sh up.sh` (restarted with bash); questions interrupted (no half-written `.env`);
+- `--host` with an IP address or invalid value (refused, no `.env` created); Notepad `.env` (BOM, CRLF),
+  token in quotes, domain `HTTPS://Sb.Exemple.org/` (fixed);
+- `.env` deleted while the database exists (refused: no new passwords);
+- user outside the `docker` group; `.env` created with sudo;
+- GitHub unreachable (port 443 blocked); bad certificate (proxy, wrong date); Docker service stopped;
+- second install in another folder while the first is running (refused, the first is left alone);
+  database password changed in `.env` after the install (explained; restoring the old one fixes it);
+- Docker stopped in the middle of building the images (explained; running `up.sh` again finishes the install).
+
+**Without Docker**: `up.sh` explains how to install it. **GitHub token** (required, checked with GitHub
+before any build): without a token, `up.sh` refuses within seconds without starting anything; rejected token
+(Debian): same, and the token is neither shown nor saved in `.env`; existing install with a token that is no
+longer valid: warning, but SwitchBoard restarts. **Debian only**: the `docker-compose.windows.yml` override
+(database and code in Docker volumes) works.
+
+Infrastructure: `sbtest-lan` network (the "local network"), `sbtest-client` container (curl + openssl),
+`sbtest-mirror` Docker Hub mirror (`sbtest-mirror-data` volume, keeps images from one run to the next).
+Nothing touches SwitchBoard containers that may already be running on the test machine.
+Full cleanup: `docker rm -f sbtest-mirror sbtest-client; docker volume rm sbtest-mirror-data; docker network rm sbtest-lan`.
+
+### windows.ps1
+
+Always: `up.ps1` syntax; preparation without questions (`-PrepareOnly`) with scripts deliberately
+converted to CRLF (they must come back to LF); `.env` without BOM, random secrets, IANA time zone, PC name in
+the certificate; second run; reverse-proxy mode; clear message without Docker; `docker compose config` with the
+`;` separator (portable Docker client downloaded into `%LOCALAPPDATA%\sbtest-tools` if Docker Desktop is
+missing, without admin rights).
+
+User mistakes: Notepad `.env` (BOM, CRLF) with a quoted token and a `HTTPS://…/` domain (fixed),
+`-HostName` with an IP address or invalid value (refused, no `.env`), `.env` deleted while the database
+volume exists (refused).
+
+GitHub token: without a token or with a rejected one, `up.ps1` refuses and says why (without saving the
+rejected token); a valid token is saved in `.env`.
+
+If Docker Desktop is running (Linux engine): full install, `https://localhost` / `https://<PC IP>`,
+first admin account created through the form, `diagnostic.ps1` report (sections present, accents readable,
+no secrets), second install refused, database password changed then restored. This is skipped if a real
+SwitchBoard install already exists on the PC (`sb_*` containers or `switchboarddocker_*` volumes), so it is
+never touched. The tests work in `%USERPROFILE%\sbtest-install-auto` and refuse to delete that folder if
+they did not create it.
+
+Docker Desktop needs virtualization enabled in the BIOS/UEFI, and WSL 2. If it is installed but
+virtualization is disabled, the test checks that `up.ps1` says so right away. If it is stopped,
+`windows.ps1` starts it in the logged-in user's session (scheduled task). `run-windows.sh` sends the GitHub
+token (`SB_GITHUB_TOKEN` or `gh auth token`) in a file that is deleted as soon as it is read.
+
+`vieuxpcwindows` (HP ProBook 6460b, i5-2520M, Windows 10, Docker Desktop 4.95 installed for that user
+only): 25 checks passed, full install included (~15 min).
+
+---
+
+<a id="francais"></a>
+## Français
 
 À relancer après tout changement important (Dockerfiles, docker-compose, up.sh, up.ps1, scripts de
 démarrage) pour garantir que l'installation fonctionne toujours, partout.
-Run these after any significant change to make sure the install still works everywhere.
 
 | Script | Durée | Ce qu'il vérifie |
 |---|---|---|
@@ -31,7 +138,7 @@ Linux prennent le jeton dans `SB_GITHUB_TOKEN` ou, à défaut, dans la session G
 Chaque script affiche `PASS`/`FAIL` par vérification, un bilan, et se termine en erreur s'il y a un
 échec. Les journaux de `run-linux.sh` sont dans `tests/install/results/<distribution>/` (ignoré par git).
 
-## run-linux.sh : ce qui est vérifié, pour chaque distribution
+### run-linux.sh : ce qui est vérifié, pour chaque distribution
 
 Le dossier `Docker/` est copié tel qu'un `git clone` le donnerait, puis :
 
@@ -73,7 +180,7 @@ miroir Docker Hub `sbtest-mirror` (volume `sbtest-mirror-data`, garde les images
 l'autre). Rien ne touche aux conteneurs SwitchBoard qui tourneraient déjà sur la machine de test.
 Nettoyage complet : `docker rm -f sbtest-mirror sbtest-client; docker volume rm sbtest-mirror-data; docker network rm sbtest-lan`.
 
-## windows.ps1
+### windows.ps1
 
 Toujours : syntaxe de `up.ps1` ; préparation sans question (`-PrepareOnly`) avec des scripts
 volontairement convertis en CRLF (ils doivent revenir en LF) ; `.env` sans BOM, secrets aléatoires,

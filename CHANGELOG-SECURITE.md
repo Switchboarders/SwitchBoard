@@ -1,38 +1,116 @@
-# Journal des changements de sécurité / Security changelog
+# Security changelog / Journal des changements de sécurité
+
+Bilingual summary of the security overhaul carried out ahead of open-sourcing SwitchBoard
+(July 2026). See also [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 Résumé bilingue de la refonte de sécurité menée en vue de la publication de SwitchBoard
 en logiciel libre (juillet 2026). Voir aussi [SECURITY.md](SECURITY.md) pour signaler une
 vulnérabilité.
 
-Bilingual summary of the security overhaul carried out ahead of open-sourcing SwitchBoard
-(July 2026). See also [SECURITY.md](SECURITY.md) to report a vulnerability.
-
 ---
 
-## Nouveaux réglages / New settings
-
-Tous optionnels sauf indication contraire. Chacun peut être fourni soit par variable
-d'environnement, soit dans `config/config.php` (voir `config/configempty.php`).
+## New settings / Nouveaux réglages
 
 All optional unless noted otherwise. Each can be provided either as an environment
 variable or in `config/config.php` (see `config/configempty.php`).
 
-| Variable d'environnement<br>Environment variable | `config.php` | Rôle (FR) | Purpose (EN) |
+Tous optionnels sauf indication contraire. Chacun peut être fourni soit par variable
+d'environnement, soit dans `config/config.php` (voir `config/configempty.php`).
+
+| Environment variable<br>Variable d'environnement | `config.php` | Purpose (EN) | Rôle (FR) |
 |---|---|---|---|
-| `SB_GITHUB_TOKEN` (ou `GITHUB_TOKEN`) | `$githubtoken` | Jeton GitHub pour la mise à jour auto. **Facultatif** : inutile pour un dépôt public. | GitHub token for auto-update. **Optional**: not needed for a public repo. |
-| `APP_ENCRYPTION_KEY` | `$appencryptionkey` | Chiffre les secrets stockés (mot de passe API voip.ms, jetons SBChat/MAS). **Fortement recommandé.** Sans elle, ces secrets restent en clair. **Ne jamais la perdre** (sauvegarder avec la BD). | Encrypts stored secrets (voip.ms API password, SBChat/MAS tokens). **Strongly recommended.** Without it these secrets stay in plaintext. **Never lose it** (back up alongside the DB). |
-| `CRON_WEB_KEY` | `$cronwebkey` | Clé partagée pour déclencher les scripts batch (`src/*.php`) via URL plutôt que CLI. Laisser vide en usage normal (cron CLI). | Shared key to trigger batch scripts (`src/*.php`) via URL instead of CLI. Leave empty for normal use (CLI cron). |
-| `SB_SBCHAT_CA_BUNDLE` | `$sbchatcabundle` | Chemin (vu du serveur PHP) vers un certificat SBChat auto-signé à faire confiance. La vérification TLS reste active. | Path (as seen by the PHP server) to a self-signed SBChat certificate to trust. TLS verification stays on. |
-| `SB_ALLOW_INSECURE_TLS` | `$allowinsecuretls` | Dernier recours : désactive la vérification TLS vers SBChat/MAS. Expose à une interception. | Last resort: disables TLS verification to SBChat/MAS. Exposes the connection to interception. |
-| `SB_DEBUG` | `$modedebug` | Affiche les erreurs PHP à l'écran. **Jamais en production.** Peut aussi être basculé depuis la console admin (bouton, prioritaire sur `config.php` mais pas sur `SB_DEBUG`). | Displays PHP errors on screen. **Never in production.** Can also be toggled from the admin console (button; wins over `config.php` but not over `SB_DEBUG`). |
+| `SB_GITHUB_TOKEN` (or `GITHUB_TOKEN`) | `$githubtoken` | GitHub token for auto-update. **Optional**: not needed for a public repo. | Jeton GitHub pour la mise à jour auto. **Facultatif** : inutile pour un dépôt public. |
+| `APP_ENCRYPTION_KEY` | `$appencryptionkey` | Encrypts stored secrets (voip.ms API password, SBChat/MAS tokens). **Strongly recommended.** Without it these secrets stay in plaintext. **Never lose it** (back up alongside the DB). | Chiffre les secrets stockés (mot de passe API voip.ms, jetons SBChat/MAS). **Fortement recommandé.** Sans elle, ces secrets restent en clair. **Ne jamais la perdre** (sauvegarder avec la BD). |
+| `CRON_WEB_KEY` | `$cronwebkey` | Shared key to trigger batch scripts (`src/*.php`) via URL instead of CLI. Leave empty for normal use (CLI cron). | Clé partagée pour déclencher les scripts batch (`src/*.php`) via URL plutôt que CLI. Laisser vide en usage normal (cron CLI). |
+| `SB_SBCHAT_CA_BUNDLE` | `$sbchatcabundle` | Path (as seen by the PHP server) to a self-signed SBChat certificate to trust. TLS verification stays on. | Chemin (vu du serveur PHP) vers un certificat SBChat auto-signé à faire confiance. La vérification TLS reste active. |
+| `SB_ALLOW_INSECURE_TLS` | `$allowinsecuretls` | Last resort: disables TLS verification to SBChat/MAS. Exposes the connection to interception. | Dernier recours : désactive la vérification TLS vers SBChat/MAS. Expose à une interception. |
+| `SB_DEBUG` | `$modedebug` | Displays PHP errors on screen. **Never in production.** Can also be toggled from the admin console (button; wins over `config.php` but not over `SB_DEBUG`). | Affiche les erreurs PHP à l'écran. **Jamais en production.** Peut aussi être basculé depuis la console admin (bouton, prioritaire sur `config.php` mais pas sur `SB_DEBUG`). |
+
+**Docker:** all six are wired into `Docker/.env_sample` and both `docker-compose.*.yml`
+files. `SB_SBCHAT_CA_BUNDLE` must point at a path **inside the container**
+(`Docker/certs/` is mounted there at `/etc/ssl/sbchat/`), not a host path.
 
 **Docker :** les six sont câblées dans `Docker/.env_sample` et les deux fichiers
 `docker-compose.*.yml`. `SB_SBCHAT_CA_BUNDLE` doit pointer vers un chemin **dans le
 conteneur** (`Docker/certs/` y est monté sous `/etc/ssl/sbchat/`), pas un chemin de l'hôte.
 
-**Docker:** all six are wired into `Docker/.env_sample` and both `docker-compose.*.yml`
-files. `SB_SBCHAT_CA_BUNDLE` must point at a path **inside the container**
-(`Docker/certs/` is mounted there at `/etc/ssl/sbchat/`), not a host path.
+---
+
+## Summary of changes (English)
+
+### Authentication and sessions
+The password is never stored in the session anymore: only a user id and an "authenticated"
+flag are. The password is verified (bcrypt) exactly once, at login. The session cookie now
+gets the `secure` attribute over HTTPS. **Expected consequence:** all active sessions are
+invalidated on update (one re-login required).
+
+### Encryption of secrets at rest
+The voip.ms API password and SBChat/MAS tokens are encrypted (AES-256-GCM, new
+`CryptoManager` class) once a key (`APP_ENCRYPTION_KEY`) is configured. Existing plaintext
+values keep working (encrypted lazily on next save) or can all be encrypted at once with
+`src/reencryptsecrets.php` (refuses to run without a configured key). Forms no longer
+display these secrets in plaintext (a "configured/not configured" indicator instead). DB
+migrations 34 and 35 widen the columns and add an expiration to the no-login validation
+tokens.
+
+### Authorization and CSRF
+The admin console, the SBChat token request, and MAS user management now require admin
+privilege (any logged-in user could reach them before). A CSRF token protects every
+state-changing form.
+
+### Batch scripts and scheduled tasks
+The cron-triggered `src/*.php` scripts (SMS/chat notifications, refresh, stats,
+backup/restore) now require CLI or the shared `CRON_WEB_KEY` to run - they were previously
+reachable by anyone who guessed their URL, notably `sendnotificationsmss.php`, which could
+send SMS through the voip.ms account.
+
+### Automatic updates
+Pinned to the commit SHA of the latest GitHub release rather than a moving branch (falls
+back to the branch if no release exists yet). The downloaded zip is verified (expected root
+folder, accepting either the short or full SHA form) and protected against zip-slip before
+any extraction. The live install is no longer destroyed before the new version is
+validated. The GitHub token is no longer written in source code.
+
+### Database update reliability
+**Root-cause bug fixed:** the `db version` counter in the `parameters` table was being
+reset to 1 on every code update where the DB was already current, causing the next update
+to replay every migration from scratch (guaranteed failure, DB stuck). The counter can no
+longer move backwards; an already-current DB is no longer backed up or rewritten for
+nothing. The "force DB" button (which deliberately caused this same problem) was removed. A
+migration failure is now caught and displayed clearly (instead of a blank page) and no
+longer advances the counter. The admin console displays all three counters (installed code,
+available code, DB schema version).
+
+### Information disclosure
+PHP error display is off by default (toggle via `SB_DEBUG` or the admin console button),
+raw SQL messages are hidden in production, the no-login validation token is generated with
+a cryptographic RNG and a one-year expiration (instead of `str_shuffle()` with no
+expiration), several XSS sinks were escaped, and a log file is no longer `include()`-d as
+PHP (could have executed code injected into a log entry).
+
+### Protecting sensitive directories
+`backups/`, `config/`, and `download/` now get a deny-all `.htaccess` written automatically
+at startup (installs that live inside the web root - cPanel, `public_html/` - would
+otherwise expose full database backups and a copy of `config.php`, secrets included).
+
+### Docker
+Credentials are no longer logged or baked into an image layer; the php container runs as
+`www-data` rather than root (`gosu`); base images are pinned to a version (`mariadb:12`,
+`nginx:stable-alpine`, `nginxproxy/nginx-proxy` replacing the deprecated
+`jwilder/nginx-proxy`); `up.sh` generates random passwords on first run instead of leaving
+the sample placeholders; nginx gets security headers.
+
+### Admin console
+New button to enable/disable debug mode without server access. Displays all three version
+counters. Step-by-step messages during updates (download, DB backup, migration), with clean
+recovery on a fatal error.
+
+### Regressions found and fixed during rollout
+Two mistakes on my part, both fixed the same day after the test server reported them: the
+voip.ms API only accepts GET requests (not POST, despite what a third-party library I
+consulted suggested); TLS verification to SBChat, now on by default, was missing an
+actually-wired escape hatch for a self-signed certificate. Both are fixed and verified
+against the real infrastructure.
 
 ---
 
@@ -118,101 +196,17 @@ corrigées et vérifiées contre l'infrastructure réelle.
 
 ---
 
-## Summary of changes (English)
+## New files / Nouveaux fichiers
 
-### Authentication and sessions
-The password is never stored in the session anymore: only a user id and an "authenticated"
-flag are. The password is verified (bcrypt) exactly once, at login. The session cookie now
-gets the `secure` attribute over HTTPS. **Expected consequence:** all active sessions are
-invalidated on update (one re-login required).
-
-### Encryption of secrets at rest
-The voip.ms API password and SBChat/MAS tokens are encrypted (AES-256-GCM, new
-`CryptoManager` class) once a key (`APP_ENCRYPTION_KEY`) is configured. Existing plaintext
-values keep working (encrypted lazily on next save) or can all be encrypted at once with
-`src/reencryptsecrets.php` (refuses to run without a configured key). Forms no longer
-display these secrets in plaintext (a "configured/not configured" indicator instead). DB
-migrations 34 and 35 widen the columns and add an expiration to the no-login validation
-tokens.
-
-### Authorization and CSRF
-The admin console, the SBChat token request, and MAS user management now require admin
-privilege (any logged-in user could reach them before). A CSRF token protects every
-state-changing form.
-
-### Batch scripts and scheduled tasks
-The cron-triggered `src/*.php` scripts (SMS/chat notifications, refresh, stats,
-backup/restore) now require CLI or the shared `CRON_WEB_KEY` to run - they were previously
-reachable by anyone who guessed their URL, notably `sendnotificationsmss.php`, which could
-send SMS through the voip.ms account.
-
-### Automatic updates
-Pinned to the commit SHA of the latest GitHub release rather than a moving branch (falls
-back to the branch if no release exists yet). The downloaded zip is verified (expected root
-folder, accepting either the short or full SHA form) and protected against zip-slip before
-any extraction. The live install is no longer destroyed before the new version is
-validated. The GitHub token is no longer written in source code.
-
-### Database update reliability
-**Root-cause bug fixed:** the `db version` counter in the `parameters` table was being
-reset to 1 on every code update where the DB was already current, causing the next update
-to replay every migration from scratch (guaranteed failure, DB stuck). The counter can no
-longer move backwards; an already-current DB is no longer backed up or rewritten for
-nothing. The "force DB" button (which deliberately caused this same problem) was removed. A
-migration failure is now caught and displayed clearly (instead of a blank page) and no
-longer advances the counter. The admin console displays all three counters (installed code,
-available code, DB schema version).
-
-### Information disclosure
-PHP error display is off by default (toggle via `SB_DEBUG` or the admin console button),
-raw SQL messages are hidden in production, the no-login validation token is generated with
-a cryptographic RNG and a one-year expiration (instead of `str_shuffle()` with no
-expiration), several XSS sinks were escaped, and a log file is no longer `include()`-d as
-PHP (could have executed code injected into a log entry).
-
-### Protecting sensitive directories
-`backups/`, `config/`, and `download/` now get a deny-all `.htaccess` written automatically
-at startup (installs that live inside the web root - cPanel, `public_html/` - would
-otherwise expose full database backups and a copy of `config.php`, secrets included).
-
-### Docker
-Credentials are no longer logged or baked into an image layer; the php container runs as
-`www-data` rather than root (`gosu`); base images are pinned to a version (`mariadb:12`,
-`nginx:stable-alpine`, `nginxproxy/nginx-proxy` replacing the deprecated
-`jwilder/nginx-proxy`); `up.sh` generates random passwords on first run instead of leaving
-the sample placeholders; nginx gets security headers.
-
-### Admin console
-New button to enable/disable debug mode without server access. Displays all three version
-counters. Step-by-step messages during updates (download, DB backup, migration), with clean
-recovery on a fatal error.
-
-### Regressions found and fixed during rollout
-Two mistakes on my part, both fixed the same day after the test server reported them: the
-voip.ms API only accepts GET requests (not POST, despite what a third-party library I
-consulted suggested); TLS verification to SBChat, now on by default, was missing an
-actually-wired escape hatch for a self-signed certificate. Both are fixed and verified
-against the real infrastructure.
-
----
-
-## Nouveaux fichiers / New files
-
-- `src/commun/cryptomanager.php` — chiffrement des secrets / secret encryption
-- `src/commun/authhelpers.php` — CSRF, contrôle admin, garde CLI/cron / CSRF, admin gate, CLI/cron guard
-- `src/reencryptsecrets.php` — script de chiffrement rétroactif / retroactive encryption script
+- `src/commun/cryptomanager.php` — secret encryption / chiffrement des secrets
+- `src/commun/authhelpers.php` — CSRF, admin gate, CLI/cron guard / CSRF, contrôle admin, garde CLI/cron
+- `src/reencryptsecrets.php` — retroactive encryption script / script de chiffrement rétroactif
 - `src/updatejson/securityupgrade1.sql`, `securityupgrade2.sql` — migrations 34/35 / migrations 34/35
-- `SECURITY.md` — comment signaler une vulnérabilité / how to report a vulnerability
-- `Docker/certs/` — certificat SBChat auto-signé (monté dans le conteneur) / self-signed SBChat certificate (mounted into the container)
+- `SECURITY.md` — how to report a vulnerability / comment signaler une vulnérabilité
+- `Docker/certs/` — self-signed SBChat certificate (mounted into the container) / certificat SBChat auto-signé (monté dans le conteneur)
 
-## À faire / Still open
+## Still open / À faire
 
-- Choisir une licence (`LICENSE`) avant publication — décision que je n'ai pas prise à
-  votre place. / Choose a license (`LICENSE`) before publishing — a decision I did not
-  make on your behalf.
-- Réécriture de l'historique Git (secrets déjà divulgués dans d'anciens commits) avant de
-  rendre le dépôt public. / Git history rewrite (secrets already leaked in old commits)
-  before making the repository public.
-- Publier une release/tag GitHub pour activer la vérification par SHA épinglé plutôt que la
-  branche mouvante. / Publish a GitHub release/tag to enable SHA-pinned verification
-  instead of the moving branch.
+- Choose a license (`LICENSE`) before publishing — a decision I did not make on your behalf. / Choisir une licence (`LICENSE`) avant publication — décision que je n'ai pas prise à votre place.
+- Git history rewrite (secrets already leaked in old commits) before making the repository public. / Réécriture de l'historique Git (secrets déjà divulgués dans d'anciens commits) avant de rendre le dépôt public.
+- Publish a GitHub release/tag to enable SHA-pinned verification instead of the moving branch. / Publier une release/tag GitHub pour activer la vérification par SHA épinglé plutôt que la branche mouvante.

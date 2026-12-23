@@ -1,14 +1,167 @@
-# Configuration du courriel OAuth2 (Microsoft 365 / Google) / OAuth2 mail setup
+# OAuth2 mail setup / Configuration du courriel OAuth2 (Microsoft 365 / Google)
+
+This guide covers OAuth2 mail authentication, needed for Microsoft 365 (which is phasing out
+plain SMTP passwords) and also available for Google. Two steps happen outside SwitchBoard, in
+the provider's own console — nothing in SwitchBoard can eliminate them, only make them a
+one-time thing you never touch again.
 
 Ce guide couvre l'authentification OAuth2 pour le courriel, nécessaire pour Microsoft 365 (qui
 retire progressivement les mots de passe simples pour le SMTP) et disponible aussi pour Google.
 Deux étapes existent en dehors de SwitchBoard, dans la console du fournisseur lui-même — rien
 dans SwitchBoard ne peut les éliminer, seulement les rendre inutiles à refaire ensuite.
 
-This guide covers OAuth2 mail authentication, needed for Microsoft 365 (which is phasing out
-plain SMTP passwords) and also available for Google. Two steps happen outside SwitchBoard, in
-the provider's own console — nothing in SwitchBoard can eliminate them, only make them a
-one-time thing you never touch again.
+---
+
+## Procedure (English)
+
+### 1. Prerequisites
+
+If you'd rather use a simple password (a Google account with an app password, for example),
+OAuth isn't necessary — see the mail section of [Docker/README.md](Docker/README.md#mail). Use this
+guide only if your provider requires it (Microsoft 365, increasingly) or if you prefer OAuth.
+
+### 2A. Microsoft 365: register the application
+
+1. Go to [portal.azure.com](https://portal.azure.com) → *Microsoft Entra ID* → *App
+   registrations* → *New registration*.
+2. Name: anything (e.g. "SwitchBoard Mail"). Supported account types: "Accounts in this
+   organizational directory only" is enough in most cases. No redirect URI is needed: the flow
+   used (device code) doesn't require one.
+3. Once created, note the **Application (client) ID** shown on the overview page — that's your
+   `SB_SMTP_OAUTH_CLIENT_ID`. Also note the **Directory (tenant) ID** shown right next to it —
+   with the default single-tenant account type from step 2, this Tenant ID is **required**, see
+   step 7 below.
+4. *Authentication* → enable **"Allow public client flows"** (required for the device code
+   flow, which needs no secret).
+5. Nothing to do under *API permissions*: unlike the "application" (client credentials) flow, the
+   device code flow used here requests the `SMTP.Send` permission directly at authorization time
+   (from the SwitchBoard admin console, *Mail OAuth*) — Microsoft shows the consent screen then,
+   with no need to hunt down and pre-add this permission in the portal first. (This delegated
+   permission often doesn't even show up in the portal's picker, even when searching "Office 365
+   Exchange Online" — that's expected, it never needs to be added there for this flow.)
+6. If your tenant requires admin consent, the consent screen shown during authorization (next
+   step) will say so at that point; otherwise, ask your Microsoft 365 admin to complete the
+   authorization once, or to grant consent for the app from *Enterprise applications* in the
+   Azure portal.
+7. **Tenant field in SwitchBoard:** with the default single-tenant account type, paste in the
+   **Tenant ID** you noted in step 3 (or your organization's domain, e.g.
+   `contoso.onmicrosoft.com`) — do NOT leave it blank. Leaving it blank sends the authorization
+   request to the generic `common` endpoint, which Microsoft rejects for a single-tenant
+   registration with error **AADSTS50059** ("No tenant-identifying information found"). Only
+   leave this blank if you deliberately chose a multi-tenant account type in step 2 (uncommon,
+   not needed for normal use).
+
+### 2B. Microsoft 365: enable Authenticated SMTP on the mailbox
+
+Requires Microsoft 365 admin access — off by default on modern tenants, and separate from the
+app registration above.
+
+**Option A (PowerShell, most reliable):**
+```
+Install-Module -Name ExchangeOnlineManagement
+Connect-ExchangeOnline
+Set-CASMailbox -Identity agent@yourdomain.com -SmtpClientAuthenticationDisabled $false
+```
+
+**Option B (Microsoft 365 admin center):** *Active users* → select the user → *Mail* tab →
+*Manage email apps* → enable **"Authenticated SMTP"**.
+
+### 2C. Microsoft 365: keeping mail out of spam (SPF/DKIM/DMARC)
+
+Unrelated to SwitchBoard or the OAuth authorization itself — sending can "succeed" (no SMTP
+error at all) while the message still lands in spam on the recipient's end, if the sending
+domain is missing these three DNS records:
+
+1. **SPF** (`TXT` on the domain, e.g. `yourdomain.com`): must include
+   `include:spf.protection.outlook.com`. Most Microsoft 365 tenants already have this by
+   default — check with `nslookup -type=txt yourdomain.com` (or an online tool like
+   mxtoolbox.com).
+2. **DKIM**: NOT enabled by default on a custom domain (only the `*.onmicrosoft.com` domain
+   gets it automatically). Enable it in the *Microsoft Defender admin center* → *Email &
+   collaboration → Policies & rules → Threat policies → Email authentication settings → DKIM* →
+   select your domain → Microsoft gives you two `CNAME` records (`selector1._domainkey` and
+   `selector2._domainkey`) to add at your DNS host, then click **Enable**. Check with
+   `nslookup -type=cname selector1._domainkey.yourdomain.com` — an empty answer means it isn't
+   configured yet.
+3. **DMARC** (`TXT` on `_dmarc.yourdomain.com`): missing by default, no automatic record. Start
+   in monitoring mode: `v=DMARC1; p=none; rua=mailto:you@yourdomain.com`, tighten to
+   `p=quarantine` later once you've confirmed legitimate mail passes through fine.
+
+Without DKIM and DMARC, SPF alone is often no longer enough for modern spam filters (Gmail
+especially) — this is the most common reason mail "sends" with no error but still ends up in
+spam.
+
+### 3A. Google: project and OAuth credentials
+
+1. [console.cloud.google.com](https://console.cloud.google.com) → create a project (or use an
+   existing one).
+2. *APIs & Services* → *OAuth consent screen* → type **"External"** → fill in the app name and
+   a support email. Under **"Test users"**, add the Gmail address you'll use for sending.
+   The app stays in "Testing" mode, which is normal and sufficient here: each SwitchBoard
+   deployment has its own registration for 1-2 mailboxes, not a shared app that would need
+   full Google verification.
+3. *Credentials* → *Create credentials* → **"OAuth client ID"** → application type
+   **"Web application"**.
+4. Under **"Authorized redirect URIs"**, add the exact URL of SwitchBoard's authorization page,
+   e.g.: `https://sb.yourdomain.com/SwitchBoard/SwitchBoard/src/managementportal.php?page=mailoauth`
+   (adjust to where `managementportal.php` actually lives on your server — this must match
+   exactly, or Google will refuse the exchange).
+5. Note the **Client ID** (`SB_SMTP_OAUTH_CLIENT_ID`) and **Client secret**
+   (`SB_SMTP_OAUTH_CLIENT_SECRET`).
+
+### 4. Configure SwitchBoard
+
+**Docker (recommended):** during the `./up.sh` wizard, choose option **2) OAuth2** for mail,
+provide the provider, mailbox address, and Client ID (+ Client Secret for Google). You can also
+edit `.env` directly: `SB_SMTP_OAUTH_PROVIDER` (`microsoft365` or `google`),
+`SB_SMTP_OAUTH_CLIENT_ID`, `SB_SMTP_OAUTH_CLIENT_SECRET` (Google only), `SB_SMTP_USER` (the
+address to authorize).
+
+**Manual install:** the same settings exist in `config/config.php` (`$smtpoauthprovider`,
+`$smtpoauthclientid`, `$smtpoauthclientsecret`, `$smtpoauthtenant`), but you must install and
+configure msmtp (or equivalent) on your own server, with its `passwordeval` pointing at
+`php /path/to/SwitchBoard/src/mailoauthtoken.php` — SwitchBoard only auto-generates the system
+mail configuration in the Docker setup.
+
+### 5. Authorize from the admin console
+
+1. Log in as an administrator, menu → *Console d'administration* → **Courriel OAuth**
+   (or `?page=mailoauth`).
+2. **Microsoft 365:** click *Démarrer l'autorisation*, a code appears with a link — open that
+   link on any device (not necessarily this one), enter the code, sign in, and authorize. Come
+   back to SwitchBoard and click *J'ai autorisé, continuer* (if authorization isn't finished
+   yet, click again once it is). The code stays visible on this page even after a reload, in
+   case you need to find it again. If you mistyped it on Microsoft's site (or it expired), click
+   *Annuler et recommencer* to get a fresh code.
+3. **Google:** click the *Autoriser Google* link, sign in and authorize in the window that
+   opens — Google redirects back to SwitchBoard automatically, which completes the exchange
+   itself.
+4. **Docker installs only:** if this is the first time OAuth mail is being configured on this
+   container (settings and/or authorization done from this wizard since the container's last
+   start), restart the php container once: `docker compose restart php` (from the `Docker/`
+   folder) — without this restart, the authorization is saved correctly but mail sending keeps
+   using the old setting until then. The *Courriel OAuth* page reminds you of this automatically
+   until it's done. (Manual install: not needed, `mailoauthtoken.php` already re-reads the
+   config on every send.)
+5. Once authorized (and the container restarted if needed), test with *Courriel de test*
+   (`?page=mailtest`) — token refresh from then on is fully automatic, nothing to redo.
+
+### Troubleshooting
+
+| Message / symptom | Cause | Fix |
+|---|---|---|
+| "AADSTS700038: ... is not a valid application identifier" | `SB_SMTP_OAUTH_CLIENT_ID` doesn't match any real Azure AD registration. | Make sure you copied the "Application (client) ID", not the "Object ID" or "Directory (tenant) ID". |
+| "AADSTS50059: No tenant-identifying information found..." | The Tenant field is empty (sends the request to `common`) while your Azure registration is single-tenant (the default). | Fill in the Tenant field with your organization's Tenant ID or domain (see step 2A.7), then retry authorization. |
+| Consent fails / "needs admin approval" | Your Microsoft 365 tenant requires admin consent for delegated permissions. | Ask your Microsoft 365 admin to complete the authorization from SwitchBoard once, or to grant consent for the app from *Enterprise applications* in the Azure portal (see step 2A.6). |
+| Authorization succeeds but sending still fails (535, "authentication unsuccessful") | Authenticated SMTP isn't enabled on the mailbox (§2B), even though the OAuth authorization itself worked. | Have a Microsoft 365 admin enable "Authenticated SMTP" on that specific mailbox. |
+| "msmtp: the server does not support authentication method OAUTHBEARER" | Fixed bug (commit after "Rappelle de redémarrer..." in history): `generate_mail_config.sh` set `auth oauthbearer`, but Microsoft 365 and Google only accept the **XOAUTH2** mechanism for SMTP, not OAUTHBEARER (two different SASL mechanisms despite the similar name) - msmtp tells them apart and refuses to use one the server doesn't advertise. | Update to the latest version (`git pull` **in the Docker deployment folder itself**, not just `Docker/web/`), then `docker compose build php && docker compose up -d` - a plain `restart` isn't enough here, `generate_mail_config.sh` is baked into the image at build time, not just mounted into the container. |
+| "msmtp: cannot connect to smtp.office365.com, port 587: Network is unreachable" | Fixed bug (Docker image): some Docker hosts return IPv6 (AAAA) addresses for `smtp.office365.com` even though the container has no real IPv6 connectivity - msmtp tries those addresses first and fails, without ever falling back to the IPv4 addresses present in the same DNS response. | Update to the latest version, then `docker compose build php && docker compose up -d` (the image now adds an IPv4-preference rule to `/etc/gai.conf`). |
+| "msmtp: authentication failed (method XOAUTH2) / 535 5.7.3 Authentication unsuccessful" after authorizing a SECOND mailbox from the wizard | Fixed bug: if a first mailbox had already been authorized and the container restarted at least once, `/etc/msmtprc` already contains "auth xoauth2" permanently - the "restart needed" notice (based only on that presence) then stopped showing when switching mailboxes, while `/etc/msmtprc` kept using the OLD address as the SMTP user while presenting the NEW mailbox's token, which Microsoft/Google reject. | Update to the latest version (the "restart needed" notice now also detects a mailbox change, not just OAuth mode being absent), then restart the container: `docker compose restart php`. |
+| "msmtp: cannot read output of '...mailoauthtoken.php'" / "sh: 1: php: not found" in the logs, and an email that should send (e.g. an error report for an invalid phone number) never does | Fixed bug: `generate_mail_config.sh` set `passwordeval "php ..."` without an absolute path - works fine in a normal interactive shell, but fails silently when msmtp is triggered from a cron job, whose sub-shell doesn't always have `/usr/local/bin` in its PATH. | Update to the latest version, then `docker compose build php && docker compose up -d` (the path is now explicit: `/usr/local/bin/php`). |
+| "The OAuth client was not found" (Google) | `SB_SMTP_OAUTH_CLIENT_ID`/`SB_SMTP_OAUTH_CLIENT_SECRET` doesn't match any real Google OAuth client, or you copied the wrong values. | Double-check the credentials under *Credentials* on console.cloud.google.com. |
+| "redirect_uri_mismatch" (Google) | The redirect URI registered in Google Cloud Console doesn't EXACTLY match the `?page=mailoauth` URL on your server. | Compare character-by-character (http vs https, trailing slash, exact path) and fix it in Google Cloud Console. |
+| Google's consent screen says "This app isn't verified" | Expected: your app stays in "Testing" mode (see §3A.2), which is intended for personal/internal use. | Click "Advanced" then "Go to [app name] (unsafe)" to continue — just make sure the account you're authorizing is listed under "Test users". |
+| Old token still around, wrong account authorized | A previous authorization is still active. | *Console d'administration → Courriel OAuth → Retirer l'autorisation*, then start over with the correct account. |
 
 ---
 
@@ -171,156 +324,3 @@ ne génère la configuration système du courriel automatiquement que dans la ve
 | « redirect_uri_mismatch » (Google) | L'URI de redirection enregistré dans Google Cloud Console ne correspond pas EXACTEMENT à l'URL de `?page=mailoauth` sur votre serveur. | Comparez caractère par caractère (http vs https, présence ou non d'un `/` final, chemin exact) et corrigez dans Google Cloud Console. |
 | L'écran de consentement Google affiche « Cette application n'est pas vérifiée » | Normal : votre application reste en mode « Test » (voir §3A.2), ce qui est prévu pour un usage personnel/interne. | Cliquez « Options avancées » puis « Accéder à [nom de l'app] (non sécurisé) » pour continuer — assurez-vous seulement que le compte que vous autorisez est bien dans la liste des « Utilisateurs test ». |
 | Ancien jeton oublié, mauvais compte autorisé | Une autorisation précédente est toujours active. | *Console d'administration → Courriel OAuth → Retirer l'autorisation*, puis recommencez avec le bon compte. |
-
----
-
-## Procedure (English)
-
-### 1. Prerequisites
-
-If you'd rather use a simple password (a Google account with an app password, for example),
-OAuth isn't necessary — see the mail section of [Docker/README.md](Docker/README.md#mail). Use this
-guide only if your provider requires it (Microsoft 365, increasingly) or if you prefer OAuth.
-
-### 2A. Microsoft 365: register the application
-
-1. Go to [portal.azure.com](https://portal.azure.com) → *Microsoft Entra ID* → *App
-   registrations* → *New registration*.
-2. Name: anything (e.g. "SwitchBoard Mail"). Supported account types: "Accounts in this
-   organizational directory only" is enough in most cases. No redirect URI is needed: the flow
-   used (device code) doesn't require one.
-3. Once created, note the **Application (client) ID** shown on the overview page — that's your
-   `SB_SMTP_OAUTH_CLIENT_ID`. Also note the **Directory (tenant) ID** shown right next to it —
-   with the default single-tenant account type from step 2, this Tenant ID is **required**, see
-   step 7 below.
-4. *Authentication* → enable **"Allow public client flows"** (required for the device code
-   flow, which needs no secret).
-5. Nothing to do under *API permissions*: unlike the "application" (client credentials) flow, the
-   device code flow used here requests the `SMTP.Send` permission directly at authorization time
-   (from the SwitchBoard admin console, *Mail OAuth*) — Microsoft shows the consent screen then,
-   with no need to hunt down and pre-add this permission in the portal first. (This delegated
-   permission often doesn't even show up in the portal's picker, even when searching "Office 365
-   Exchange Online" — that's expected, it never needs to be added there for this flow.)
-6. If your tenant requires admin consent, the consent screen shown during authorization (next
-   step) will say so at that point; otherwise, ask your Microsoft 365 admin to complete the
-   authorization once, or to grant consent for the app from *Enterprise applications* in the
-   Azure portal.
-7. **Tenant field in SwitchBoard:** with the default single-tenant account type, paste in the
-   **Tenant ID** you noted in step 3 (or your organization's domain, e.g.
-   `contoso.onmicrosoft.com`) — do NOT leave it blank. Leaving it blank sends the authorization
-   request to the generic `common` endpoint, which Microsoft rejects for a single-tenant
-   registration with error **AADSTS50059** ("No tenant-identifying information found"). Only
-   leave this blank if you deliberately chose a multi-tenant account type in step 2 (uncommon,
-   not needed for normal use).
-
-### 2B. Microsoft 365: enable Authenticated SMTP on the mailbox
-
-Requires Microsoft 365 admin access — off by default on modern tenants, and separate from the
-app registration above.
-
-**Option A (PowerShell, most reliable):**
-```
-Install-Module -Name ExchangeOnlineManagement
-Connect-ExchangeOnline
-Set-CASMailbox -Identity agent@yourdomain.com -SmtpClientAuthenticationDisabled $false
-```
-
-**Option B (Microsoft 365 admin center):** *Active users* → select the user → *Mail* tab →
-*Manage email apps* → enable **"Authenticated SMTP"**.
-
-### 2C. Microsoft 365: keeping mail out of spam (SPF/DKIM/DMARC)
-
-Unrelated to SwitchBoard or the OAuth authorization itself — sending can "succeed" (no SMTP
-error at all) while the message still lands in spam on the recipient's end, if the sending
-domain is missing these three DNS records:
-
-1. **SPF** (`TXT` on the domain, e.g. `yourdomain.com`): must include
-   `include:spf.protection.outlook.com`. Most Microsoft 365 tenants already have this by
-   default — check with `nslookup -type=txt yourdomain.com` (or an online tool like
-   mxtoolbox.com).
-2. **DKIM**: NOT enabled by default on a custom domain (only the `*.onmicrosoft.com` domain
-   gets it automatically). Enable it in the *Microsoft Defender admin center* → *Email &
-   collaboration → Policies & rules → Threat policies → Email authentication settings → DKIM* →
-   select your domain → Microsoft gives you two `CNAME` records (`selector1._domainkey` and
-   `selector2._domainkey`) to add at your DNS host, then click **Enable**. Check with
-   `nslookup -type=cname selector1._domainkey.yourdomain.com` — an empty answer means it isn't
-   configured yet.
-3. **DMARC** (`TXT` on `_dmarc.yourdomain.com`): missing by default, no automatic record. Start
-   in monitoring mode: `v=DMARC1; p=none; rua=mailto:you@yourdomain.com`, tighten to
-   `p=quarantine` later once you've confirmed legitimate mail passes through fine.
-
-Without DKIM and DMARC, SPF alone is often no longer enough for modern spam filters (Gmail
-especially) — this is the most common reason mail "sends" with no error but still ends up in
-spam.
-
-### 3A. Google: project and OAuth credentials
-
-1. [console.cloud.google.com](https://console.cloud.google.com) → create a project (or use an
-   existing one).
-2. *APIs & Services* → *OAuth consent screen* → type **"External"** → fill in the app name and
-   a support email. Under **"Test users"**, add the Gmail address you'll use for sending.
-   The app stays in "Testing" mode, which is normal and sufficient here: each SwitchBoard
-   deployment has its own registration for 1-2 mailboxes, not a shared app that would need
-   full Google verification.
-3. *Credentials* → *Create credentials* → **"OAuth client ID"** → application type
-   **"Web application"**.
-4. Under **"Authorized redirect URIs"**, add the exact URL of SwitchBoard's authorization page,
-   e.g.: `https://sb.yourdomain.com/SwitchBoard/SwitchBoard/src/managementportal.php?page=mailoauth`
-   (adjust to where `managementportal.php` actually lives on your server — this must match
-   exactly, or Google will refuse the exchange).
-5. Note the **Client ID** (`SB_SMTP_OAUTH_CLIENT_ID`) and **Client secret**
-   (`SB_SMTP_OAUTH_CLIENT_SECRET`).
-
-### 4. Configure SwitchBoard
-
-**Docker (recommended):** during the `./up.sh` wizard, choose option **2) OAuth2** for mail,
-provide the provider, mailbox address, and Client ID (+ Client Secret for Google). You can also
-edit `.env` directly: `SB_SMTP_OAUTH_PROVIDER` (`microsoft365` or `google`),
-`SB_SMTP_OAUTH_CLIENT_ID`, `SB_SMTP_OAUTH_CLIENT_SECRET` (Google only), `SB_SMTP_USER` (the
-address to authorize).
-
-**Manual install:** the same settings exist in `config/config.php` (`$smtpoauthprovider`,
-`$smtpoauthclientid`, `$smtpoauthclientsecret`, `$smtpoauthtenant`), but you must install and
-configure msmtp (or equivalent) on your own server, with its `passwordeval` pointing at
-`php /path/to/SwitchBoard/src/mailoauthtoken.php` — SwitchBoard only auto-generates the system
-mail configuration in the Docker setup.
-
-### 5. Authorize from the admin console
-
-1. Log in as an administrator, menu → *Console d'administration* → **Courriel OAuth**
-   (or `?page=mailoauth`).
-2. **Microsoft 365:** click *Démarrer l'autorisation*, a code appears with a link — open that
-   link on any device (not necessarily this one), enter the code, sign in, and authorize. Come
-   back to SwitchBoard and click *J'ai autorisé, continuer* (if authorization isn't finished
-   yet, click again once it is). The code stays visible on this page even after a reload, in
-   case you need to find it again. If you mistyped it on Microsoft's site (or it expired), click
-   *Annuler et recommencer* to get a fresh code.
-3. **Google:** click the *Autoriser Google* link, sign in and authorize in the window that
-   opens — Google redirects back to SwitchBoard automatically, which completes the exchange
-   itself.
-4. **Docker installs only:** if this is the first time OAuth mail is being configured on this
-   container (settings and/or authorization done from this wizard since the container's last
-   start), restart the php container once: `docker compose restart php` (from the `Docker/`
-   folder) — without this restart, the authorization is saved correctly but mail sending keeps
-   using the old setting until then. The *Courriel OAuth* page reminds you of this automatically
-   until it's done. (Manual install: not needed, `mailoauthtoken.php` already re-reads the
-   config on every send.)
-5. Once authorized (and the container restarted if needed), test with *Courriel de test*
-   (`?page=mailtest`) — token refresh from then on is fully automatic, nothing to redo.
-
-### Troubleshooting
-
-| Message / symptom | Cause | Fix |
-|---|---|---|
-| "AADSTS700038: ... is not a valid application identifier" | `SB_SMTP_OAUTH_CLIENT_ID` doesn't match any real Azure AD registration. | Make sure you copied the "Application (client) ID", not the "Object ID" or "Directory (tenant) ID". |
-| "AADSTS50059: No tenant-identifying information found..." | The Tenant field is empty (sends the request to `common`) while your Azure registration is single-tenant (the default). | Fill in the Tenant field with your organization's Tenant ID or domain (see step 2A.7), then retry authorization. |
-| Consent fails / "needs admin approval" | Your Microsoft 365 tenant requires admin consent for delegated permissions. | Ask your Microsoft 365 admin to complete the authorization from SwitchBoard once, or to grant consent for the app from *Enterprise applications* in the Azure portal (see step 2A.6). |
-| Authorization succeeds but sending still fails (535, "authentication unsuccessful") | Authenticated SMTP isn't enabled on the mailbox (§2B), even though the OAuth authorization itself worked. | Have a Microsoft 365 admin enable "Authenticated SMTP" on that specific mailbox. |
-| "msmtp: the server does not support authentication method OAUTHBEARER" | Fixed bug (commit after "Rappelle de redémarrer..." in history): `generate_mail_config.sh` set `auth oauthbearer`, but Microsoft 365 and Google only accept the **XOAUTH2** mechanism for SMTP, not OAUTHBEARER (two different SASL mechanisms despite the similar name) - msmtp tells them apart and refuses to use one the server doesn't advertise. | Update to the latest version (`git pull` **in the Docker deployment folder itself**, not just `Docker/web/`), then `docker compose build php && docker compose up -d` - a plain `restart` isn't enough here, `generate_mail_config.sh` is baked into the image at build time, not just mounted into the container. |
-| "msmtp: cannot connect to smtp.office365.com, port 587: Network is unreachable" | Fixed bug (Docker image): some Docker hosts return IPv6 (AAAA) addresses for `smtp.office365.com` even though the container has no real IPv6 connectivity - msmtp tries those addresses first and fails, without ever falling back to the IPv4 addresses present in the same DNS response. | Update to the latest version, then `docker compose build php && docker compose up -d` (the image now adds an IPv4-preference rule to `/etc/gai.conf`). |
-| "msmtp: authentication failed (method XOAUTH2) / 535 5.7.3 Authentication unsuccessful" after authorizing a SECOND mailbox from the wizard | Fixed bug: if a first mailbox had already been authorized and the container restarted at least once, `/etc/msmtprc` already contains "auth xoauth2" permanently - the "restart needed" notice (based only on that presence) then stopped showing when switching mailboxes, while `/etc/msmtprc` kept using the OLD address as the SMTP user while presenting the NEW mailbox's token, which Microsoft/Google reject. | Update to the latest version (the "restart needed" notice now also detects a mailbox change, not just OAuth mode being absent), then restart the container: `docker compose restart php`. |
-| "msmtp: cannot read output of '...mailoauthtoken.php'" / "sh: 1: php: not found" in the logs, and an email that should send (e.g. an error report for an invalid phone number) never does | Fixed bug: `generate_mail_config.sh` set `passwordeval "php ..."` without an absolute path - works fine in a normal interactive shell, but fails silently when msmtp is triggered from a cron job, whose sub-shell doesn't always have `/usr/local/bin` in its PATH. | Update to the latest version, then `docker compose build php && docker compose up -d` (the path is now explicit: `/usr/local/bin/php`). |
-| "The OAuth client was not found" (Google) | `SB_SMTP_OAUTH_CLIENT_ID`/`SB_SMTP_OAUTH_CLIENT_SECRET` doesn't match any real Google OAuth client, or you copied the wrong values. | Double-check the credentials under *Credentials* on console.cloud.google.com. |
-| "redirect_uri_mismatch" (Google) | The redirect URI registered in Google Cloud Console doesn't EXACTLY match the `?page=mailoauth` URL on your server. | Compare character-by-character (http vs https, trailing slash, exact path) and fix it in Google Cloud Console. |
-| Google's consent screen says "This app isn't verified" | Expected: your app stays in "Testing" mode (see §3A.2), which is intended for personal/internal use. | Click "Advanced" then "Go to [app name] (unsafe)" to continue — just make sure the account you're authorizing is listed under "Test users". |
-| Old token still around, wrong account authorized | A previous authorization is still active. | *Console d'administration → Courriel OAuth → Retirer l'autorisation*, then start over with the correct account. |

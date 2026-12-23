@@ -1,13 +1,112 @@
-# Agenda CalDAV (compte cPanel) / CalDAV calendar setup
+# CalDAV calendar setup / Agenda CalDAV (compte cPanel)
+
+This guide explains how to have SwitchBoard read a committee's calendar hosted on its own domain's
+cPanel, instead of a Google or Outlook "secret URL". It only applies to the main calendar (ring
+group updates and SMS reminders); the SwitchBoard Chat calendar (`sbchatcalendarurl`) is unchanged.
 
 Ce guide explique comment faire lire à SwitchBoard l'agenda d'un comité hébergé sur le cPanel de
 son propre domaine, au lieu d'une « URL secrète » Google ou Outlook. Il ne concerne que l'agenda
 principal (mise à jour des groupes de sonneries et rappels SMS) ; le calendrier de SwitchBoard
 Chat (`sbchatcalendarurl`) n'est pas touché.
 
-This guide explains how to have SwitchBoard read a committee's calendar hosted on its own domain's
-cPanel, instead of a Google or Outlook "secret URL". It only applies to the main calendar (ring
-group updates and SMS reminders); the SwitchBoard Chat calendar (`sbchatcalendarurl`) is unchanged.
+---
+
+## Procedure (English)
+
+### 1. When to use it
+
+- **Google or Outlook**: keep the "URL secrète (Google / Outlook)" type. Nothing to change.
+- **Calendar hosted on the committee's domain cPanel** (RoundCube): use the "CalDAV" type. There is
+  no secret URL for these calendars; SwitchBoard authenticates with a username and password.
+
+### 2. Prepare the account in cPanel
+
+1. **Create a mailbox dedicated to the calendar** (e.g. `agenda@example.org`), so no real mailbox
+   password is shared.
+2. In *Email Accounts*, check the status is "Unrestricted". A new account can start as "Restricted";
+   while it is, access fails with a 401 error.
+3. Set the account restrictions: **Logging In → Allow** (this switch controls both webmail *and*
+   CalDAV access); **Receiving** and **Sending** may stay suspended, making the account sealed off
+   from real email without affecting the calendar.
+4. Open the account's webmail (RoundCube). It has **two calendars**:
+   - "Default": kept in RoundCube's internal database, **never reachable over CalDAV**;
+   - **"cPanel CalDAV Calendar"**: the only one SwitchBoard can read.
+
+   **Create every event in "cPanel CalDAV Calendar", never in "Default".**
+
+### 3. Build the address
+
+```
+https://<root-domain>:2080/calendars/<full-email-address>/calendar/
+```
+
+Example: `https://example.org:2080/calendars/agenda@example.org/calendar/`
+
+- Use the committee's **root domain**, not a subdomain such as `mail.example.org`: it may be routed
+  elsewhere (e.g. to Office 365) and answer 403.
+- Port **2080** is what we found on our cPanel hosts. For another host, the account's cPanel
+  *Configure Mail Client* page shows the real CalDAV addresses.
+- The username is the **full email address**; the password is **the mailbox password** (the same
+  as for webmail).
+
+### 4. Configure SwitchBoard
+
+In *Informations du compte* (or *Éditer informations utilisateur* for an administrator):
+
+1. **Calendar type**: "CalDAV (compte cPanel avec authentification)".
+2. **Calendar address**: the address built in step 3.
+3. **Calendar username**: the full email address of the account.
+4. **Calendar password**: typed once. It is never shown again; the page only says "configured".
+   Leaving the field empty keeps the current value.
+5. Save, then open *Groupes de sonneries → Validation du calendrier* to test.
+
+The password is encrypted in the database (`enc:v1:` prefix) when an encryption key is configured
+(`$appencryptionkey` / `APP_ENCRYPTION_KEY`, see the README); otherwise it is stored in clear text,
+like the other secrets. The calendar **address** itself is never encrypted.
+
+### 5. Event rules
+
+SwitchBoard reads a CalDAV calendar exactly like a regular ICS calendar:
+
+- **Title**: the responder's name.
+- **Description**: their phone number (10 digits; a leading "1" is not counted).
+- A title containing `off->` is **ignored**: the person is not registered in voip.ms (for example,
+  because they are in the office).
+- A title containing `!` triggers the "one hour before" SMS reminder; one containing `*` triggers
+  the "day before" one. An event whose start and end times are the same (all day) gets no "one hour
+  before" reminder.
+
+These markers may appear anywhere in the title. The description can also hold markers (`faire1->n`, `nbsec->30`):
+see "Calendar events" in the [README](README.md).
+
+### 6. Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| **401** error (at validation or by email) | Wrong password or username; account still "Restricted"; **Logging In** suspended. |
+| **403** error | `mail.` subdomain used instead of the root domain. |
+| "**Aucun événement trouvé** dans la réponse CalDAV" | Empty calendar, or events created in "Default" instead of "cPanel CalDAV Calendar". |
+| Response error (other than 207) | Wrong address or port; see step 3. |
+
+**Failure behaviour.** The download is attempted only once per run (so as not to look hostile to the
+calendar server). On failure, SwitchBoard falls back to the last cached copy on disk if there is one,
+and sends an error email to the user and to the administrator.
+
+**Manual test** (optional). An `HTTP/1.1 207` response confirms the address and credentials are
+right. Put the password in **single quotes**: inside double quotes a `$` is expanded by the shell
+and truncates the password. See the `curl` command in the French section above.
+
+### 7. Entering events (committee coordinators)
+
+The native Calendar apps (iOS, Android, macOS) handle CalDAV with no installation. The eM Client
+desktop app does too. Thunderbird is not recommended for now: Exchange calendars are not delivered
+there yet.
+
+### 8. For administrators: database update
+
+The `userinfo` table has three columns for CalDAV: `calendartype` (`secreturl` by default, so
+existing calendars are unchanged), `calendarusername` and `calendarpassword`. They were added by
+the automatic update (version 37) and are part of every new installation.
 
 ---
 
@@ -115,102 +214,3 @@ n'y est pas encore livré.
 La table `userinfo` a trois colonnes pour CalDAV : `calendartype` (`secreturl` par défaut, donc
 aucun agenda existant ne change), `calendarusername` et `calendarpassword`. Elles ont été ajoutées
 par la mise à jour automatique (version 37) et font partie de toute installation neuve.
-
----
-
-## Procedure (English)
-
-### 1. When to use it
-
-- **Google or Outlook**: keep the "URL secrète (Google / Outlook)" type. Nothing to change.
-- **Calendar hosted on the committee's domain cPanel** (RoundCube): use the "CalDAV" type. There is
-  no secret URL for these calendars; SwitchBoard authenticates with a username and password.
-
-### 2. Prepare the account in cPanel
-
-1. **Create a mailbox dedicated to the calendar** (e.g. `agenda@example.org`), so no real mailbox
-   password is shared.
-2. In *Email Accounts*, check the status is "Unrestricted". A new account can start as "Restricted";
-   while it is, access fails with a 401 error.
-3. Set the account restrictions: **Logging In → Allow** (this switch controls both webmail *and*
-   CalDAV access); **Receiving** and **Sending** may stay suspended, making the account sealed off
-   from real email without affecting the calendar.
-4. Open the account's webmail (RoundCube). It has **two calendars**:
-   - "Default": kept in RoundCube's internal database, **never reachable over CalDAV**;
-   - **"cPanel CalDAV Calendar"**: the only one SwitchBoard can read.
-
-   **Create every event in "cPanel CalDAV Calendar", never in "Default".**
-
-### 3. Build the address
-
-```
-https://<root-domain>:2080/calendars/<full-email-address>/calendar/
-```
-
-Example: `https://example.org:2080/calendars/agenda@example.org/calendar/`
-
-- Use the committee's **root domain**, not a subdomain such as `mail.example.org`: it may be routed
-  elsewhere (e.g. to Office 365) and answer 403.
-- Port **2080** is what we found on our cPanel hosts. For another host, the account's cPanel
-  *Configure Mail Client* page shows the real CalDAV addresses.
-- The username is the **full email address**; the password is **the mailbox password** (the same
-  as for webmail).
-
-### 4. Configure SwitchBoard
-
-In *Informations du compte* (or *Éditer informations utilisateur* for an administrator):
-
-1. **Calendar type**: "CalDAV (compte cPanel avec authentification)".
-2. **Calendar address**: the address built in step 3.
-3. **Calendar username**: the full email address of the account.
-4. **Calendar password**: typed once. It is never shown again; the page only says "configured".
-   Leaving the field empty keeps the current value.
-5. Save, then open *Groupes de sonneries → Validation du calendrier* to test.
-
-The password is encrypted in the database (`enc:v1:` prefix) when an encryption key is configured
-(`$appencryptionkey` / `APP_ENCRYPTION_KEY`, see the README); otherwise it is stored in clear text,
-like the other secrets. The calendar **address** itself is never encrypted.
-
-### 5. Event rules
-
-SwitchBoard reads a CalDAV calendar exactly like a regular ICS calendar:
-
-- **Title**: the responder's name.
-- **Description**: their phone number (10 digits; a leading "1" is not counted).
-- A title containing `off->` is **ignored**: the person is not registered in voip.ms (for example,
-  because they are in the office).
-- A title containing `!` triggers the "one hour before" SMS reminder; one containing `*` triggers
-  the "day before" one. An event whose start and end times are the same (all day) gets no "one hour
-  before" reminder.
-
-These markers may appear anywhere in the title. The description can also hold markers (`faire1->n`, `nbsec->30`):
-see "Calendar events" in the [README](README.md).
-
-### 6. Troubleshooting
-
-| Symptom | Likely cause |
-|---|---|
-| **401** error (at validation or by email) | Wrong password or username; account still "Restricted"; **Logging In** suspended. |
-| **403** error | `mail.` subdomain used instead of the root domain. |
-| "**Aucun événement trouvé** dans la réponse CalDAV" | Empty calendar, or events created in "Default" instead of "cPanel CalDAV Calendar". |
-| Response error (other than 207) | Wrong address or port; see step 3. |
-
-**Failure behaviour.** The download is attempted only once per run (so as not to look hostile to the
-calendar server). On failure, SwitchBoard falls back to the last cached copy on disk if there is one,
-and sends an error email to the user and to the administrator.
-
-**Manual test** (optional). An `HTTP/1.1 207` response confirms the address and credentials are
-right. Put the password in **single quotes**: inside double quotes a `$` is expanded by the shell
-and truncates the password. See the `curl` command in the French section above.
-
-### 7. Entering events (committee coordinators)
-
-The native Calendar apps (iOS, Android, macOS) handle CalDAV with no installation. The eM Client
-desktop app does too. Thunderbird is not recommended for now: Exchange calendars are not delivered
-there yet.
-
-### 8. For administrators: database update
-
-The `userinfo` table has three columns for CalDAV: `calendartype` (`secreturl` by default, so
-existing calendars are unchanged), `calendarusername` and `calendarpassword`. They were added by
-the automatic update (version 37) and are part of every new installation.

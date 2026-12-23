@@ -1,6 +1,41 @@
-# Contribuer à SwitchBoard / Contributing to SwitchBoard
+# Contributing to SwitchBoard / Contribuer à SwitchBoard
 
-*English below.*
+*Français ci-dessous.*
+
+## English
+
+SwitchBoard serves small teams of volunteers: it updates a committee's on-call phone line from its
+calendar. **That line must never go down.** Every contribution is reviewed with that in mind.
+
+### Before you start
+
+- A bug or an idea: open an issue. **Never** include a real phone number, a responder's name, a
+  calendar address, an unmasked log or a password.
+- A security issue: no public issue, see [SECURITY.md](SECURITY.md).
+- Code rules are in [CONVENTIONS.md](CONVENTIONS.md), the code map in
+  [ARCHITECTURE.md](ARCHITECTURE.md), the vocabulary in [LEXIQUE.md](LEXIQUE.md) and the path of a change in
+  [GUIDE-DEVELOPPEUR.md](GUIDE-DEVELOPPEUR.md) (both in French).
+
+### Proposing a change
+
+1. A branch from `main` in your fork of the repository, one topic per branch.
+2. The test bench must pass (command and options: [GUIDE-DEVELOPPEUR.md](GUIDE-DEVELOPPEUR.md), step 4, in French). It never
+   touches a real service.
+3. Open a pull request against `main`, saying what changes for the committees.
+
+The rules (a test for every fixed bug, the version number left to the maintainers…) are in
+[CONVENTIONS.md](CONVENTIONS.md) (in French).
+
+### License of contributions
+
+SwitchBoard is distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE). By proposing a
+contribution, you confirm that you have the right to give it, and you agree:
+
+- that it is distributed under the project's license;
+- that the project maintainers (Switchboarders) may also distribute it under other terms, in
+  particular to grant permission for commercial use, as the license provides.
+
+If you don't agree with these terms, please don't propose the contribution.
 
 ## Français
 
@@ -37,38 +72,3 @@ contribution, vous confirmez que vous avez le droit de la donner, et vous accept
   conditions, notamment pour accorder une permission d'usage commercial, comme le prévoit la licence.
 
 Si vous n'acceptez pas ces conditions, ne proposez pas la contribution.
-
-## English
-
-SwitchBoard serves small teams of volunteers: it updates a committee's on-call phone line from its
-calendar. **That line must never go down.** Every contribution is reviewed with that in mind.
-
-### Before you start
-
-- A bug or an idea: open an issue. **Never** include a real phone number, a responder's name, a
-  calendar address, an unmasked log or a password.
-- A security issue: no public issue, see [SECURITY.md](SECURITY.md).
-- Code rules are in [CONVENTIONS.md](CONVENTIONS.md), the code map in
-  [ARCHITECTURE.md](ARCHITECTURE.md), the vocabulary in [LEXIQUE.md](LEXIQUE.md) and the path of a change in
-  [GUIDE-DEVELOPPEUR.md](GUIDE-DEVELOPPEUR.md) (both in French).
-
-### Proposing a change
-
-1. A branch from `main` in your fork of the repository, one topic per branch.
-2. The test bench must pass (command and options: [GUIDE-DEVELOPPEUR.md](GUIDE-DEVELOPPEUR.md), step 4, in French). It never
-   touches a real service.
-3. Open a pull request against `main`, saying what changes for the committees.
-
-The rules (a test for every fixed bug, the version number left to the maintainers…) are in
-[CONVENTIONS.md](CONVENTIONS.md) (in French).
-
-### License of contributions
-
-SwitchBoard is distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE). By proposing a
-contribution, you confirm that you have the right to give it, and you agree:
-
-- that it is distributed under the project's license;
-- that the project maintainers (Switchboarders) may also distribute it under other terms, in
-  particular to grant permission for commercial use, as the license provides.
-
-If you don't agree with these terms, please don't propose the contribution.
