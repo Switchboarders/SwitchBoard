@@ -1,4 +1,4 @@
-FROM php:8.4-fpm
+FROM php:8.5-fpm
 
 # Install mysqli and pdo_mysql extensions
 RUN docker-php-ext-install mysqli pdo_mysql gettext
@@ -51,9 +51,9 @@ RUN apt-get update && apt-get install -y \
     && docker-php-ext-install zip
 
 # ext-gd est requis par phpoffice/phpspreadsheet (génération des rapports Excel) - absent de
-# l'image de base php:8.4-fpm.
+# l'image de base php:8.5-fpm.
 # ext-gd is required by phpoffice/phpspreadsheet (Excel report generation) - not present in
-# the base php:8.4-fpm image.
+# the base php:8.5-fpm image.
 RUN apt-get update && apt-get install -y \
     libfreetype6-dev \
     libjpeg62-turbo-dev \

@@ -16,7 +16,7 @@ or a Raspberry Pi, mail relay included: see [Docker/README.md](Docker/README.md)
 
 **Manual install (shared hosting, cPanel).** You need:
 
-- PHP 8.3 or 8.4, with the extensions `curl`, `gettext`, `json`, `mbstring`, `mysqli` (with the `mysqlnd` driver),
+- PHP 8.3 to 8.5, with the extensions `curl`, `gettext`, `json`, `mbstring`, `mysqli` (with the `mysqlnd` driver),
   `openssl` and `zip`;
 - a MariaDB or MySQL database (MariaDB 10.11 and 12 are in use) and a database user with all rights on it;
 - HTTPS: the portal must be reached over HTTPS (on a local install, use `https://localhost`);
@@ -165,7 +165,7 @@ Windows, ou un Raspberry Pi, relais de courriel compris : voir [Docker/README.md
 
 **Installation à la main (hébergement mutualisé, cPanel).** Il faut :
 
-- PHP 8.3 ou 8.4, avec les extensions `curl`, `gettext`, `json`, `mbstring`, `mysqli` (avec le pilote `mysqlnd`),
+- PHP 8.3 à 8.5, avec les extensions `curl`, `gettext`, `json`, `mbstring`, `mysqli` (avec le pilote `mysqlnd`),
   `openssl` et `zip` ;
 - une base de données MariaDB ou MySQL (MariaDB 10.11 et 12 sont en service), et un utilisateur qui a tous les droits
   sur elle ;

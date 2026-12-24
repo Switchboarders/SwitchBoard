@@ -212,7 +212,7 @@ class Fichiers {
 							}
 					}
 					while (in_array($letter, $used_letters)) {
-							$letter++;
+							$letter = str_increment($letter); // ++ sur des lettres est déprécié depuis PHP 8.5
 					}
 					return $date . $letter;
 			}

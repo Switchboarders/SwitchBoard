@@ -22,8 +22,8 @@ if ($sbchatinfo == false) {
 	$sbchatapitoken = $sbchatinfo['sbchatapitoken'];
 	$sbchathashedtoken = hashToken($sbchatapitoken);
 	$sbchatcalendarurl = $sbchatinfo['sbchatcalendarurl'];
-	$sbchatserveraddress = $sbchatinfo['sbchatserveraddress'];
-	$masurl = $sbchatinfo['masurl'];
+	$sbchatserveraddress = $sbchatinfo['sbchatserveraddress'] ?? '';
+	$masurl = $sbchatinfo['masurl'] ?? ''; // colonne vide : NULL, refusé par htmlspecialchars()
 	$masclientid = $sbchatinfo['masclientid'];
 	$massecret = $sbchatinfo['massecret'];
 

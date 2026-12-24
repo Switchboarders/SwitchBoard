@@ -219,7 +219,6 @@ if (!function_exists('requeteOAuthPost')):
 		curl_setopt($ch, CURLOPT_TIMEOUT, 15);
 		$reponse = curl_exec($ch);
 		$code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		curl_close($ch);
 		$corps = $reponse !== false ? json_decode($reponse, true) : null;
 		return ['code' => $code, 'corps' => is_array($corps) ? $corps : []];
 	}

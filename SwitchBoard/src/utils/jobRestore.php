@@ -153,7 +153,7 @@ function prendreVerrou(string $racine, string $nom, string $messageSiOccupe) {
 // Même nom que ceux des mises à jour : une date, puis une lettre si elle est déjà prise
 function creerDossierDeSauvegarde(string $dossierBackups): string {
 	$nom = date('Y-m-d');
-	for ($lettre = 'a'; file_exists("$dossierBackups/$nom"); $lettre++) {
+	for ($lettre = 'a'; file_exists("$dossierBackups/$nom"); $lettre = str_increment($lettre)) {
 		$nom = date('Y-m-d').$lettre;
 	}
 	if (!@mkdir("$dossierBackups/$nom", 0775)) {

@@ -35,7 +35,7 @@ verifie "$(curl -s --max-time 10 http://ipecho.net/plain)" "203.0.113.10" "un fa
 verifie "$(diff <(sort /etc/banc/hotes-faux.txt) <(awk '{print $2}' /etc/hosts | grep -Fxf /etc/banc/hotes-faux.txt | sort) && echo pareil)" pareil "compose.yml et hotes-faux.txt ont la même liste"
 
 # --- L'image ---
-verifie "$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')" "8.4" "PHP de l'image du serveur principal"
+verifie "$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')" "8.5" "PHP de l'image du serveur principal"
 verifie "$(crontab -l 2>/dev/null | wc -l)" "0" "aucun cron ne part tout seul"
 verifie "$(php -r "require '$APPLI/vendor/autoload.php'; echo class_exists('ICal\ICal') ? 'oui' : 'non';")" "oui" "dépendances extraites du zip"
 verifie "$(stat -c %U $APPLI/config/config.php)" "www-data" "config.php généré par le vrai entrypoint, à www-data"
