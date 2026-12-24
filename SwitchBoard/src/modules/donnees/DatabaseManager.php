@@ -352,6 +352,7 @@ class DatabaseManager {
 		}
 		$this->oublierListeConservee($iduser);
 		$this->oublierAlertesComite($iduser);
+		$this->oublierAppelsServis($iduser);
 
 	}
 	// drop_all_tables() (outil de test qui effaçait TOUTES les tables) a été retiré : son
@@ -435,6 +436,8 @@ class DatabaseManager {
 		$row = $result->fetch_assoc();
 		$row['voipmsapipassword'] = $this->cryptomanager->decrypt($row['voipmsapipassword']);
 		$row['calendarpassword'] = $this->cryptomanager->decrypt($row['calendarpassword']);
+		$row['cleappel'] = $this->cryptomanager->decrypt($row['cleappel'] ?? '') ?? '';
+		$row['cleverification'] = $this->cryptomanager->decrypt($row['cleverification'] ?? '') ?? '';
 		return $row;
 	}
 
@@ -518,6 +521,10 @@ class DatabaseManager {
 			$userinformations->language = $userinformations->defaultlanguage;
 			$userinformations->ringtime = null;
 			$userinformations->pressone = null;
+			$userinformations->fournisseur = Fournisseur::VOIPMS;
+			$userinformations->fournisseurespace = "";
+			$userinformations->cleappel = "";
+			$userinformations->cleverification = "";
 			return ;	
 		}
 		$row = $result->fetch_assoc();
@@ -534,6 +541,11 @@ class DatabaseManager {
 		$userinformations->language = $row['language'];
 		$userinformations->ringtime = isset($row['ringtime']) ? intval($row['ringtime']) : null;
 		$userinformations->pressone = isset($row['pressone']) ? intval($row['pressone']) : null;
+		// Colonnes absentes : code à jour, mais pas encore la BD
+		$userinformations->fournisseur = Fournisseur::lire($row['fournisseur'] ?? null);
+		$userinformations->fournisseurespace = $row['fournisseurespace'] ?? '';
+		$userinformations->cleappel = $this->cryptomanager->decrypt($row['cleappel'] ?? '') ?? '';
+		$userinformations->cleverification = $this->cryptomanager->decrypt($row['cleverification'] ?? '') ?? '';
 		$user = $this->getuserbyid($iduser);
 		$userinformations->username = $user['username'];
 		
@@ -562,6 +574,8 @@ class DatabaseManager {
 		// dans une variable locale plutôt que d'appeler encrypt() directement en argument.
 		$voipmsapipasswordChiffre = $this->cryptomanager->encrypt($userinformations->voipmsapipassword);
 		$calendarpasswordChiffre = $this->cryptomanager->encrypt($userinformations->calendarpassword);
+		$cleappelChiffree = $this->cryptomanager->encrypt($userinformations->cleappel);
+		$cleverificationChiffree = $this->cryptomanager->encrypt($userinformations->cleverification);
 
 		$sql = "UPDATE `userinfo`
 			SET voipmsusername = ? ,
@@ -575,10 +589,14 @@ class DatabaseManager {
 				didnumber = ?,
 				language = ?,
 				ringtime = ?,
-				pressone = ?
+				pressone = ?,
+				fournisseur = ?,
+				fournisseurespace = ?,
+				cleappel = ?,
+				cleverification = ?
 			WHERE iduser=?";
 		$stmt = $this->conn->prepare($sql);
-		$stmt->bind_param("ssssssssssiii",
+		$stmt->bind_param("ssssssssssiissssi",
 			$userinformations->voipmsusername,
 			$voipmsapipasswordChiffre,
 			$userinformations->calendarurl,
@@ -591,12 +609,16 @@ class DatabaseManager {
 			$userinformations->language,
 			$userinformations->ringtime,
 			$userinformations->pressone,
+			$userinformations->fournisseur,
+			$userinformations->fournisseurespace,
+			$cleappelChiffree,
+			$cleverificationChiffree,
 			$iduser
 		);
 		$stmt->execute();
 		// Compte voip.ms, nom du groupe, DID ou langue ont pu changer : le prochain passage
 		// renvoie tout à voip.ms plutôt que de se fier à la liste conservée.
-		$this->oublierListeConservee($iduser);
+		$this->oublierListeSiVoipms($iduser);
 		echo "<div class='updatemessage'>"._("Base de données mise à jour")."</div>";
 
 	}
@@ -685,7 +707,7 @@ class DatabaseManager {
 		if($stmt->execute()){
 			// Pendant une pause du service, voip.ms a pu être modifié à la main : à sa reprise,
 			// tout renvoyer plutôt que de se fier à la liste conservée.
-			$this->oublierListeConservee($iduser);
+			$this->oublierListeSiVoipms($iduser);
 			echo _("Mis à jour avec succès.");
 		} else{
 			die (_("Erreur : incapable d'exécuter ").messageErreurTechnique($sql. " ". $this->conn->error));
@@ -773,7 +795,7 @@ class DatabaseManager {
 	 * ordonnée de ['phonenumber' => ..., 'forwardingid' => ..., 'ringtime' => ..., 'pressone' => ...]. Si $resynchronisationComplete
 	 * est faux, la date de la dernière resynchronisation complète est gardée telle quelle.
 	 */
-	public function enregistrerListeConservee($iduser, $voipmsusername, $ringgroupname, array $membres, bool $resynchronisationComplete){
+	public function enregistrerListeConservee($iduser, $voipmsusername, $ringgroupname, array $membres, bool $resynchronisationComplete, bool $oublierSiEchec = true): bool {
 		$iduser = intval($iduser);
 		$maintenant = date("Y-m-d H:i:s");
 		try {
@@ -799,11 +821,16 @@ class DatabaseManager {
 				$stmt->execute();
 			}
 			$this->conn->commit();
+			return true;
 		} catch (mysqli_sql_exception $e) {
-			// Sans liste conservée, le prochain passage fera une resynchronisation complète
+			// Sans liste conservée, le prochain passage fera une resynchronisation complète. Chez les fournisseurs
+			// servis, la liste sert aux appels : on garde l'ancienne.
 			$this->conn->rollback();
-			$this->oublierListeConservee($iduser);
+			if ($oublierSiEchec) {
+				$this->oublierListeConservee($iduser);
+			}
 			echo _("Liste conservée non enregistrée : ").messageErreurTechnique($e->getMessage())."\n";
+			return false;
 		}
 	}
 	/**
@@ -822,6 +849,108 @@ class DatabaseManager {
 			}
 		}
 	}
+	/**
+	 * Comme oublierListeConservee(), mais seulement chez voip.ms : ailleurs, la liste conservée est ce que les appels
+	 * font sonner, et l'effacer les enverrait à la boîte vocale jusqu'au prochain passage.
+	 */
+	public function oublierListeSiVoipms($iduser): void {
+		if (!Fournisseur::estServi($this->lireAccesAppel((int)$iduser)['fournisseur'] ?? Fournisseur::VOIPMS)) {
+			$this->oublierListeConservee($iduser);
+		}
+	}
+
+	// --- Appels chez les fournisseurs servis (voir AppelEntrant) ---
+
+	/**
+	 * Le fournisseur du comité et la clé de son adresse appel.php, ou null sans ligne ou sans les colonnes.
+	 */
+	public function lireAccesAppel(int $iduser): ?array {
+		try {
+			$stmt = $this->conn->prepare("SELECT fournisseur, cleappel FROM userinfo WHERE iduser = ?");
+			$stmt->bind_param("i", $iduser);
+			$stmt->execute();
+			$ligne = $stmt->get_result()->fetch_assoc();
+		} catch (mysqli_sql_exception $e) {
+			return null;
+		}
+		if ($ligne === null) {
+			return null;
+		}
+		return ['fournisseur' => Fournisseur::lire($ligne['fournisseur']), 'cleappel' => $this->cryptomanager->decrypt($ligne['cleappel']) ?? ''];
+	}
+
+	// Un nouvel appel. Les appels de plus d'un jour sont effacés au passage : le numéro de l'appelant n'est pas gardé.
+	public function noterAppelServi(int $iduser, string $idappel, string $appelant): void {
+		$this->purgerAppelsServis();
+		$appelantChiffre = $this->cryptomanager->encrypt($appelant);
+		$maintenant = date("Y-m-d H:i:s");
+		$stmt = $this->conn->prepare("INSERT IGNORE INTO appelservi (iduser, idappel, appelant, creele) VALUES (?, ?, ?, ?)");
+		$stmt->bind_param("isss", $iduser, $idappel, $appelantChiffre, $maintenant);
+		$stmt->execute();
+	}
+
+	public function purgerAppelsServis(): void {
+		$limite = date("Y-m-d H:i:s", time() - 86400);
+		$stmt = $this->conn->prepare("DELETE FROM appelservi WHERE creele < ?");
+		$stmt->bind_param("s", $limite);
+		$stmt->execute();
+	}
+
+	public function oublierAppelsServis($iduser): void {
+		$iduser = intval($iduser);
+		try {
+			$stmt = $this->conn->prepare("DELETE FROM appelservi WHERE iduser = ?");
+			$stmt->bind_param("i", $iduser);
+			$stmt->execute();
+		} catch (mysqli_sql_exception $e) {
+			// Table absente (BD pas encore à jour) : il n'y a rien à oublier
+		}
+	}
+
+	public function lireAppelServi(int $iduser, string $idappel): ?array {
+		$stmt = $this->conn->prepare("SELECT appelant, decroche, accepte, ecartes, messageenvoye FROM appelservi WHERE iduser = ? AND idappel = ?");
+		$stmt->bind_param("is", $iduser, $idappel);
+		$stmt->execute();
+		$ligne = $stmt->get_result()->fetch_assoc();
+		if ($ligne === null) {
+			return null;
+		}
+		return [
+			'appelant' => $this->cryptomanager->decrypt($ligne['appelant']) ?? '',
+			'decroche' => (bool)$ligne['decroche'],
+			'accepte' => (bool)$ligne['accepte'],
+			'ecartes' => $ligne['ecartes'] === '' ? [] : array_map('intval', explode(',', $ligne['ecartes'])),
+			'messageenvoye' => (bool)$ligne['messageenvoye'],
+		];
+	}
+
+	// Quelqu'un a décroché pendant le filtrage ; $membre : son rang dans la liste, ou null s'il n'est pas connu
+	public function noterDecroche(int $iduser, string $idappel, ?int $membre): void {
+		$stmt = $this->conn->prepare("UPDATE appelservi SET decroche = 1 WHERE iduser = ? AND idappel = ?");
+		$stmt->bind_param("is", $iduser, $idappel);
+		$stmt->execute();
+		if ($membre === null) {
+			return;
+		}
+		// Une seule requête : deux répondants qui décrochent en même temps s'ajoutent tous les deux
+		$rang = (string)$membre;
+		$stmt = $this->conn->prepare("UPDATE appelservi SET ecartes = IF(ecartes = '', ?, CONCAT(ecartes, ',', ?)) WHERE iduser = ? AND idappel = ?");
+		$stmt->bind_param("ssis", $rang, $rang, $iduser, $idappel);
+		$stmt->execute();
+	}
+
+	public function noterAccepte(int $iduser, string $idappel): void {
+		$stmt = $this->conn->prepare("UPDATE appelservi SET accepte = 1 WHERE iduser = ? AND idappel = ?");
+		$stmt->bind_param("is", $iduser, $idappel);
+		$stmt->execute();
+	}
+
+	public function noterMessageEnvoye(int $iduser, string $idappel): void {
+		$stmt = $this->conn->prepare("UPDATE appelservi SET messageenvoye = 1 WHERE iduser = ? AND idappel = ?");
+		$stmt->bind_param("is", $iduser, $idappel);
+		$stmt->execute();
+	}
+
 	/**
 	 * La mémoire des alertes d'un comité, pour un problème (voir MemoireAlertes) : ['passagesdesuite', 'dernierenvoi'].
 	 * Sans ligne, le compteur vaut 0 et la date null. Retourne null si la lecture échoue : BD en panne, ou code à jour
@@ -1093,11 +1222,21 @@ class DatabaseManager {
 		}
 		$nbModifiees = 0;
 
-		$result = $this->conn->query("SELECT iduser, voipmsapipassword, calendarpassword FROM userinfo");
+		$result = $this->conn->query("SELECT iduser, voipmsapipassword, calendarpassword, cleappel, cleverification FROM userinfo");
 		while ($row = $result->fetch_assoc()) {
 			$voipmsapipassword = $row['voipmsapipassword'];
 			$calendarpassword = $row['calendarpassword'];
+			$cleappel = $row['cleappel'];
+			$cleverification = $row['cleverification'];
 			$modifie = false;
+			if ($cleappel !== '' && !$this->cryptomanager->isEncrypted($cleappel)) {
+				$cleappel = $this->cryptomanager->encrypt($cleappel);
+				$modifie = true;
+			}
+			if ($cleverification !== '' && !$this->cryptomanager->isEncrypted($cleverification)) {
+				$cleverification = $this->cryptomanager->encrypt($cleverification);
+				$modifie = true;
+			}
 			if ($voipmsapipassword !== '' && !$this->cryptomanager->isEncrypted($voipmsapipassword)) {
 				$voipmsapipassword = $this->cryptomanager->encrypt($voipmsapipassword);
 				$modifie = true;
@@ -1108,8 +1247,8 @@ class DatabaseManager {
 			}
 			if ($modifie) {
 				$iduser = intval($row['iduser']);
-				$stmt = $this->conn->prepare("UPDATE userinfo SET voipmsapipassword = ?, calendarpassword = ? WHERE iduser = ?");
-				$stmt->bind_param("ssi", $voipmsapipassword, $calendarpassword, $iduser);
+				$stmt = $this->conn->prepare("UPDATE userinfo SET voipmsapipassword = ?, calendarpassword = ?, cleappel = ?, cleverification = ? WHERE iduser = ?");
+				$stmt->bind_param("ssssi", $voipmsapipassword, $calendarpassword, $cleappel, $cleverification, $iduser);
 				$stmt->execute();
 				$nbModifiees++;
 			}

@@ -4,7 +4,7 @@ require_once PORTAIL_DIRECTORY.'tokenaccess.php';
 
 class UserAccess{
 	public TraitementComite $calendarmanager;
-	public ClientVoipms $voipms;
+	public ClientTelephonie $telephonie;
 	public DatabaseManager $databasemanager;
 	public InformationsUtilisateur $userinformations;
 	public JournalDeTache $logmanager;
@@ -212,14 +212,14 @@ class UserAccess{
 	}
 	
 	/**
-	 * Prépare l'agenda, le client voip.ms et le groupe de sonnerie d'un comité : celui de la session si $iduser est -1,
+	 * Prépare l'agenda, le client du fournisseur et le groupe de sonnerie d'un comité : celui de la session si $iduser est -1,
 	 * sinon celui qu'un admin a choisi (le droit a été contrôlé avant la page).
 	 */
 	public function initiatecalendar(int $iduser = -1){
 		$userinformations = new InformationsUtilisateur($iduser);
 		$emailmanager = new Courriel($userinformations->validationfeedbackemail);	
-		$this->voipms = new ClientVoipms($userinformations);
-		$this->calendarmanager = new TraitementComite($userinformations,$emailmanager,$this->voipms);
+		$this->telephonie = FabriqueTelephonie::client($userinformations);
+		$this->calendarmanager = new TraitementComite($userinformations,$emailmanager,$this->telephonie);
 		
 	}
 	public function logout(){

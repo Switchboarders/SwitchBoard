@@ -107,11 +107,11 @@ while ($row = $userservicetable->fetch_assoc()){
 		$leUser = $userinformations->voipmsusername;
 		echo "\nrefreshallringgroups: On traite le user: $leUser \n";
 		$emailmanager = new Courriel($userinformations->validationfeedbackemail);
-		$voipms = new ClientVoipms($userinformations);
+		$voipms = FabriqueTelephonie::client($userinformations);
 		$calendarmanager = new TraitementComite($userinformations,$emailmanager,$voipms);
 		$voipmsanswer = $calendarmanager->refreshringgroup($row['iduser']);
 		if ($calendarmanager->groupeSonnerie()->aTente()) {
-			$bilan->noterGroupe(intval($row['iduser']), $calendarmanager->groupeSonnerie()->echec());
+			$bilan->noterGroupe(intval($row['iduser']), $calendarmanager->groupeSonnerie()->echec(), $userinformations->fournisseur);
 		}
 		$voipms->ecrireMesuresAuJournal($logmanager, microtime(true) - $debutComite);
 		$logmanager->writelinetolog($voipmsanswer."\n");

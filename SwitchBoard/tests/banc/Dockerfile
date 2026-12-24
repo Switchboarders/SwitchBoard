@@ -38,6 +38,10 @@ RUN chmod 755 /usr/bin/msmtp && mkdir -p /var/banc-etat && chown www-data:www-da
 # PHPStan seulement dans cette image : il n'arrive jamais sur les serveurs (voir scenarios/50_phpstan.sh).
 RUN mkdir -p /opt/phpstan && composer require --quiet --no-interaction --working-dir=/opt/phpstan phpstan/phpstan:2.1.33
 
+# Les SDK officiels de Twilio et de Plivo, seulement ici : le faux opérateur signe ses requêtes avec eux, pour que la
+# vérification des signatures de l'application soit comparée au code du fournisseur et non au sien.
+RUN mkdir -p /opt/sdk && composer require --quiet --no-interaction --working-dir=/opt/sdk twilio/sdk:5.42.2 plivo/plivo-php:4.72.0
+
 # Les attentes de second essai sont raccourcies pour tout le banc (voir ce fichier)
 COPY SwitchBoard/tests/banc/image/attentes-courtes.php /etc/banc/attentes-courtes.php
 RUN echo 'auto_prepend_file=/etc/banc/attentes-courtes.php' > /usr/local/etc/php/conf.d/zz-banc.ini

@@ -29,7 +29,7 @@ class ComparaisonCouts {
 		}
 		while ($row = $result->fetch_assoc()) {
 			$userinformations = new InformationsUtilisateur((int)$row['iduser'], true);
-			if ($userinformations->voipmsusername !== '') {
+			if ($userinformations->voipmsusername !== '' && !Fournisseur::estServi($userinformations->fournisseur)) {
 				$comptes[] = ['iduser' => (int)$row['iduser'], 'username' => $row['username']];
 			}
 		}
@@ -105,6 +105,10 @@ class ComparaisonCouts {
 		$resultat = ['username' => $username, 'balance' => null, 'didsInfo' => [], 'errors' => []];
 
 		$userinformations = new InformationsUtilisateur($iduser, true);
+		if (Fournisseur::estServi($userinformations->fournisseur)) {
+			$resultat['errors'][] = Fournisseur::messageSansRapports($userinformations->fournisseur);
+			return $resultat;
+		}
 		if ($userinformations->voipmsusername === '') {
 			$resultat['errors'][] = _("Aucun compte voip.ms configuré pour cet utilisateur.");
 			return $resultat;
@@ -145,7 +149,7 @@ class ComparaisonCouts {
 		$resultat = ['cost' => null, 'errors' => []];
 
 		$userinformations = new InformationsUtilisateur($iduser, true);
-		if ($userinformations->voipmsusername === '') {
+		if ($userinformations->voipmsusername === '' || Fournisseur::estServi($userinformations->fournisseur)) {
 			// Déjà signalé par l'étape "init" pour ce compte - rien de plus à ajouter ici.
 			return $resultat;
 		}

@@ -4237,3 +4237,186 @@ msgstr "GitHub did not give the commit of branch %s (branch not found, GitHub do
 #: portail/pages/admin/userstatsreportpage.php
 msgid "Utilisateur introuvable"
 msgstr "User not found"
+
+msgid "Le résultat de la mise à jour de la liste des répondants est : "
+msgstr "The result of updating the responder list is: "
+
+msgid "Vérifiez le compte %s dans « Informations du compte » (identifiant, secret, numéro). Le journal du comité donne le détail."
+msgstr "Check the %s account in \"Account information\" (identifier, secret, number). The committee log has the details."
+
+msgid "Requête refusée : signature absente ou fausse."
+msgstr "Request refused: missing or wrong signature."
+
+msgid "Merci, au revoir."
+msgstr "Thank you, goodbye."
+
+msgid "Appel reçu, personne de garde : boîte vocale."
+msgstr "Call received, nobody on duty: voicemail."
+
+msgid "Appel reçu : %d répondant(s) sonnent."
+msgstr "Call received: %d responder(s) ringing."
+
+msgid "Appel de la ligne d'aide. Faites le 1 pour accepter."
+msgstr "Helpline call. Press 1 to accept."
+
+msgid "Personne n'a pris l'appel : boîte vocale."
+msgstr "Nobody took the call: voicemail."
+
+msgid "Personne n'est disponible pour le moment. Laissez un message après le signal sonore, puis raccrochez."
+msgstr "Nobody is available right now. Leave a message after the tone, then hang up."
+
+msgid "Message vocal non récupéré : il reste dans le compte %s."
+msgstr "Voice message not retrieved: it stays in the %s account."
+
+msgid "Message vocal non envoyé par courriel : il reste dans le compte %s."
+msgstr "Voice message not sent by email: it stays in the %s account."
+
+msgid "Message vocal envoyé par courriel."
+msgstr "Voice message sent by email."
+
+msgid "Message vocal envoyé par courriel, mais pas effacé du compte %s."
+msgstr "Voice message sent by email, but not deleted from the %s account."
+
+msgid "Un message vocal a été laissé sur la ligne du comité %s."
+msgstr "A voice message was left on the line of committee %s."
+
+msgid "De : %s"
+msgstr "From: %s"
+
+msgid "numéro inconnu"
+msgstr "unknown number"
+
+msgid "Reçu le : %s"
+msgstr "Received on: %s"
+
+msgid "Durée : %d secondes"
+msgstr "Length: %d seconds"
+
+msgid "Message vocal"
+msgstr "Voice message"
+
+msgid "Vérifiez chez Plivo que le numéro est relié à l'application qui appelle SwitchBoard : ce test ne peut pas le voir."
+msgstr "Check at Plivo that the number is linked to the application that calls SwitchBoard: this test cannot see it."
+
+msgid "%s refuse l'identifiant ou le secret. Vérifiez-les dans « Éditer informations utilisateur »."
+msgstr "%s refuses the identifier or the secret. Check them in \"Edit user information\"."
+
+msgid "La configuration est valide : %s accepte les identifiants."
+msgstr "The configuration is valid: %s accepts the credentials."
+
+msgid "Mais le numéro de la ligne n'est pas dans ce compte %s."
+msgstr "But the line number is not in this %s account."
+
+msgid "Vérifiez chez Telnyx que le numéro est relié à l'application TeXML qui appelle SwitchBoard : ce test ne peut pas le voir."
+msgstr "Check at Telnyx that the number is linked to the TeXML application that calls SwitchBoard: this test cannot see it."
+
+msgid "Le numéro de la ligne renvoie bien ses appels à SwitchBoard."
+msgstr "The line number sends its calls to SwitchBoard."
+
+msgid "Mais le numéro de la ligne n'appelle pas SwitchBoard : inscrivez chez %s l'adresse affichée dans « Éditer informations utilisateur »."
+msgstr "But the line number does not call SwitchBoard: enter at %s the address shown in \"Edit user information\"."
+
+msgid "%s (non testé avec l'API réelle)"
+msgstr "%s (not tested with the real API)"
+
+msgid "Les statistiques d'appels et les rapports de coûts ne sont offerts qu'avec voip.ms (ce compte utilise %s)."
+msgstr "Call statistics and cost reports are only offered with voip.ms (this account uses %s)."
+
+msgid "aucun changement de répondants"
+msgstr "no change of responders"
+
+msgid "liste des répondants enregistrée pour les prochains appels"
+msgstr "responder list saved for the next calls"
+
+msgid "la liste des répondants n'a pas pu être enregistrée"
+msgstr "the responder list could not be saved"
+
+msgid "(%d numéros au plus sonnent : %s ne sonneront pas)"
+msgstr "(at most %d numbers ring: %s will not ring)"
+
+msgid "Compte %s incomplet : les appels ne peuvent pas être servis. Remplissez « Informations du compte »."
+msgstr "Incomplete %s account: calls cannot be answered. Fill in \"Account information\"."
+
+msgid "Mettre à jour maintenant la liste des répondants de ce comité à partir de son agenda ?"
+msgstr "Update this committee's responder list from its calendar now?"
+
+msgid "Répondants que les appels font sonner (%s)"
+msgstr "Responders rung by incoming calls (%s)"
+
+msgid "Personne de garde : les appels vont à la boîte vocale."
+msgstr "Nobody on duty: calls go to voicemail."
+
+msgid "Adresse à inscrire chez %s pour les textos reçus (méthode POST) :"
+msgstr "Address to enter at %s for incoming texts (POST method):"
+
+msgid "Tests liés à la plateforme %s :"
+msgstr "Tests for the %s platform:"
+
+msgid "Identifiant du compte : "
+msgstr "Account identifier: "
+
+msgid "Le compte du fournisseur est incomplet. Remplissez-le ici : "
+msgstr "The provider account is incomplete. Fill it in here: "
+
+msgid "Account SID de Twilio :"
+msgstr "Twilio Account SID:"
+
+msgid "Project ID de SignalWire :"
+msgstr "SignalWire Project ID:"
+
+msgid "Identifiant du compte Telnyx (facultatif) :"
+msgstr "Telnyx account identifier (optional):"
+
+msgid "Auth ID de Plivo :"
+msgstr "Plivo Auth ID:"
+
+msgid "Auth Token de Twilio :"
+msgstr "Twilio Auth Token:"
+
+msgid "Jeton d'API (API Token) de SignalWire :"
+msgstr "SignalWire API Token:"
+
+msgid "Clé d'API (API Key) de Telnyx :"
+msgstr "Telnyx API Key:"
+
+msgid "Auth Token de Plivo :"
+msgstr "Plivo Auth Token:"
+
+msgid "Fournisseur de téléphonie :"
+msgstr "Telephony provider:"
+
+msgid "%s n'a pas encore été essayé avec son API réelle : faites un appel et un texto d'essai avant de vous en servir pour la ligne."
+msgstr "%s has not yet been tried with its real API: make a test call and a test text before using it for the line."
+
+msgid "Espace SignalWire :"
+msgstr "SignalWire Space:"
+
+msgid "Signing Key de SignalWire :"
+msgstr "SignalWire Signing Key:"
+
+msgid "Clé publique (Public Key) de Telnyx, pour les textos de SwitchBoard Chat :"
+msgstr "Telnyx Public Key, for SwitchBoard Chat texts:"
+
+msgid "Adresse à inscrire chez %s pour les appels reçus sur le numéro (méthode POST) :"
+msgstr "Address to enter at %s for calls received on the number (POST method):"
+
+msgid "Adresse des appels"
+msgstr "Call address"
+
+msgid "Cette adresse est secrète. Inscrivez aussi chez le fournisseur une adresse de secours : elle sert si ce serveur ne répond pas."
+msgstr "This address is secret. Also set a fallback address at the provider: it is used if this server does not answer."
+
+msgid "Tous les répondants sonnent ensemble, pendant la plus longue de leurs durées."
+msgstr "All responders ring together, for the longest of their ring times."
+
+msgid "Identifiant %s non valide (lettres, chiffres, tiret et soulignement seulement) !!"
+msgstr "Invalid %s identifier (letters, digits, hyphen and underscore only)!!"
+
+msgid "Espace SignalWire non valide (ex. : monespace.signalwire.com) !!"
+msgstr "Invalid SignalWire Space (e.g. myspace.signalwire.com)!!"
+
+msgid "Résultat de l'échange avec %s : "
+msgstr "Result of the exchange with %s: "
+
+msgid "Appels reçus :"
+msgstr "Calls received:"

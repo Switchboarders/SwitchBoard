@@ -269,10 +269,13 @@ class AdminPanel{
 	 */
 	function displayusers(){
 		$confirmationSuppression = _("Voulez vous vraiment supprimer cette entrée ?");
-		$confirmationForcer = _("Envoyer maintenant les répondants de l'agenda de ce comité à voip.ms ?");
 		$userlist = $this->databasemanager->getuserslist();
 		echo "<div class='item-list'>";
 		while($row = $userlist->fetch_assoc()) {
+			$fournisseur = $this->databasemanager->lireAccesAppel((int)$row['iduser'])['fournisseur'] ?? Fournisseur::VOIPMS;
+			$confirmationForcer = Fournisseur::estServi($fournisseur)
+				? _("Mettre à jour maintenant la liste des répondants de ce comité à partir de son agenda ?")
+				: _("Envoyer maintenant les répondants de l'agenda de ce comité à voip.ms ?");
 			echo "<div class='item-card'>";
 			echo "<div class='item-card-title'>" . htmlspecialchars($row["username"]) .
 				" <span class='item-card-meta'>(ID : " . $row["iduser"] . ", "._("Niveau de privilèges : ") . $row["privilegelevel"] . ")</span></div>";

@@ -6,21 +6,27 @@ class TraitementComite{
 	const AGENDA_SANS_EVENEMENT = 1;
 	protected InformationsUtilisateur $userinformations;
 	protected Courriel $emailmanager;
-	protected ClientVoipms $voipms;
-	protected GroupeSonnerie $groupeSonnerie;
+	protected ClientTelephonie $telephonie;
+	protected GroupeDeSonnerie $groupeSonnerie;
 	protected JournalDeTache $logmanager;
 	protected DatabaseManager $databasemanager;
 	protected MemoireAlertes $memoireAlertes;
-	public function __construct(InformationsUtilisateur $userinformations,Courriel $emailmanager,ClientVoipms $voipms,?GroupeSonnerie $groupeSonnerie = null){
+	public function __construct(InformationsUtilisateur $userinformations,Courriel $emailmanager,ClientTelephonie $telephonie,?GroupeDeSonnerie $groupeSonnerie = null){
 		$this->userinformations = $userinformations;
 		$this->emailmanager = $emailmanager;
-		$this->voipms = $voipms;
-		// Les messages du groupe de sonnerie vont à l'écran : page « Forcer » ou sortie du cron
-		$this->groupeSonnerie = $groupeSonnerie ?? new GroupeSonnerie($voipms, $userinformations, $userinformations->databasemanager, fn(string $message) => print($message));
+		$this->telephonie = $telephonie;
+		$this->groupeSonnerie = $groupeSonnerie ?? self::groupeDuComite($telephonie, $userinformations);
 		$this->databasemanager = new DatabaseManager();
 		$this->memoireAlertes = new MemoireAlertes($this->databasemanager);
 	}
-	public function groupeSonnerie(): GroupeSonnerie{
+	// Les messages du groupe de sonnerie vont à l'écran : page « Forcer » ou sortie du cron
+	private static function groupeDuComite(ClientTelephonie $telephonie, InformationsUtilisateur $comite): GroupeDeSonnerie {
+		$dire = fn(string $message) => print($message);
+		return $telephonie instanceof ClientVoipms
+			? new GroupeSonnerie($telephonie, $comite, $comite->databasemanager, $dire)
+			: new GroupeSonnerieServi($comite, $comite->databasemanager, $dire);
+	}
+	public function groupeSonnerie(): GroupeDeSonnerie{
 		return $this->groupeSonnerie;
 	}
 	/**
@@ -64,7 +70,7 @@ class TraitementComite{
 		$time_start = microtime(true);
 		$now = new \DateTime('now');
 		$this->logmanager = new JournalDeTache("remindersms".$mode,$iduser);
-		$this->voipms->journaliserDans($this->logmanager);
+		$this->telephonie->journaliserDans($this->logmanager);
 		$this->logmanager->writelinetolog(_("Heure d'exécution : ").$now->format('d-m-Y H:i:s'));
 		$this->logmanager->incrementtab();
 		$calendarfile = $this->cachecalendarfile();
@@ -112,10 +118,10 @@ class TraitementComite{
 		return $answer;
 	}
 	/**
-	 * Envoie un rappel par SMS et retourne le statut de voip.ms, ou le message d'erreur.
+	 * Envoie un rappel par SMS et retourne le statut du fournisseur, ou le message d'erreur.
 	 */
 	private function envoyerSms(string $message, string $numero) {
-		$resultat = $this->voipms->envoyerSms($numero, $message);
+		$resultat = $this->telephonie->envoyerSms($numero, $message);
 		if (!is_array($resultat)) {
 			return $resultat;
 		}
@@ -436,7 +442,7 @@ class TraitementComite{
 	public function refreshringgroup($iduser, bool $forcerResynchronisation = false){
 		$time_start = microtime(true);
 		$this->logmanager = new JournalDeTache("ringgroupupdate",$iduser);
-		$this->voipms->journaliserDans($this->logmanager);
+		$this->telephonie->journaliserDans($this->logmanager);
 		$calendarfile = $this->cachecalendarfile();
 		if ($calendarfile === False) {
 			$message = $this->terminerAgendaIllisible(_("Agenda illisible : groupe de sonnerie inchangé, les derniers répondants restent en place."));
@@ -513,8 +519,11 @@ class TraitementComite{
 			$result .= " ".sprintf(_("(partiel : renvoi manquant pour %d numéro(s) sur %d : %s)"), count($renvoisManquants), count($ringparticipantsnumbers), implode(", ", $numerosMasques));
 			$this->logmanager->writelinetolog(sprintf(_("Renvoi d'appel non créé pour : %s. Ce répondant ne recevra pas les appels jusqu'au prochain passage."), implode(", ", $numerosMasques)));
 		}
-		print(_("Le résultat de l'envoi vers voip.ms est : ").$result."\n");
-		// Après l'envoi à voip.ms : un courriel qui tarde ne retarde pas le groupe de sonnerie
+		$annonce = $this->groupeSonnerie instanceof GroupeSonnerieServi
+			? _("Le résultat de la mise à jour de la liste des répondants est : ")
+			: _("Le résultat de l'envoi vers voip.ms est : ");
+		print($annonce.$result."\n");
+		// Après l'envoi au fournisseur : un courriel qui tarde ne retarde pas le groupe de sonnerie
 		foreach ($numerosInvalides as $message) {
 			$this->logmanager->writelinetolog($message);
 			echo $message."\n";
@@ -525,7 +534,7 @@ class TraitementComite{
 		$this->logmanager->decrementtab();
 		$this->logmanager->writelinetolog("Temps d'execution : ".$execution_time."\n");
 		$this->logmanager->trimandcloselog();
-		return _("Le résultat de l'envoi vers voip.ms est : ").$result."\n";
+		return $annonce.$result."\n";
 	}
 	// On rafraichi SwitchBoardChat
 	public function refreshsbchat($iduser){

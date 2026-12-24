@@ -44,24 +44,36 @@ class Courriel{
 	public function getMessagebody(){
 		return $this->messagebody;
 	}
+	// Comme sendemail(), avec un fichier joint (un message vocal)
+	public function envoyerAvecPieceJointe(string $titre, string $corps, string $nomFichier, string $contenu, string $type): bool {
+		$frontiere = 'sb-'.bin2hex(random_bytes(16));
+		$message = "--$frontiere\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n$corps\r\n"
+			."--$frontiere\r\nContent-Type: $type; name=\"$nomFichier\"\r\nContent-Transfer-Encoding: base64\r\n"
+			."Content-Disposition: attachment; filename=\"$nomFichier\"\r\n\r\n".chunk_split(base64_encode($contenu))
+			."--$frontiere--\r\n";
+		return $this->envoyer($this->defaultemailaddress, $titre, $message, [
+			'MIME-Version' => '1.0',
+			'Content-Type' => "multipart/mixed; boundary=\"$frontiere\"",
+		]);
+	}
 	// Une page montre le rapport qu'elle prépare, ou celui qu'elle vient d'envoyer
 	public function getCorpsAffiche(): string {
 		return $this->messagebody !== "" ? $this->messagebody : $this->dernierCorps;
 	}
 
 	// Le corps est vidé dans tous les cas : un courriel ne doit jamais répéter le précédent
-	private function envoyer(string $adresse, string $titre, string $corps): bool {
+	private function envoyer(string $adresse, string $titre, string $corps, array $entetes = []): bool {
 		$this->viderCorps();
 		if ($adresse === "") {
 			$this->noterEchec($adresse, $titre);
 			return false;
 		}
-		if (@mail($adresse, $titre, $corps)) {
+		if (@mail($adresse, $titre, $corps, $entetes)) {
 			return true;
 		}
 		if (!self::$serveurEnPanne) {
 			sleep(DELAI_SECOND_ESSAI_COURRIEL);
-			if (@mail($adresse, $titre, $corps)) {
+			if (@mail($adresse, $titre, $corps, $entetes)) {
 				return true;
 			}
 			self::$serveurEnPanne = true;

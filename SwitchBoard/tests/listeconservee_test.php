@@ -46,7 +46,9 @@ class InformationsUtilisateur {
 }
 // L'amorce déclare l'autoload de src/modules/ (Journal, pour les erreurs au journal)
 require_once dirname(__FILE__,2).'/src/commun/lesconstantes.php';
+require_once dirname(__FILE__,2).'/src/modules/telephonie/ClientTelephonie.php';
 require_once dirname(__FILE__,2).'/src/modules/telephonie/ClientVoipms.php';
+require_once dirname(__FILE__,2).'/src/modules/telephonie/GroupeDeSonnerie.php';
 require_once dirname(__FILE__,2).'/src/modules/telephonie/GroupeSonnerie.php';
 
 // La seule différence avec la vraie classe : l'adresse de l'API

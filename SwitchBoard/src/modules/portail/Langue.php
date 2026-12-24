@@ -29,7 +29,10 @@ class Langue{
 			}
 			
 		}
-		
+		self::appliquer((string)$language);
+	}
+	// Règle la langue des textes pour la suite du script ; aussi pour un appel entrant, sans session ni portail
+	public static function appliquer(string $language): void {
 		switch ($language){
 			case 'fr':
 				$lang = 'fr_CA.utf8';

@@ -20,16 +20,23 @@ if (!function_exists('montrerLeJournal')) {
 ?>
 <?php 
 echo "<section><h1>"._("Page principale")."</h1>";
-echo "<h4>"._("Adresses IP pour configurer la liste blanche de l'API voip.")."</h4><br>";
-echo _("Adresse IP du serveur(selon voip.ms, cette adresse est toujours la bonne, mais necessite un compte voip.ms configuré pour fonctionner) : ").$ipSelonVoipms."<br>";
-echo _("Adresse IP du serveur(selon le serveur lui-même, cette adresse est rarement valide) :").$ipSelonLeServeur. "<br>";
-echo _("Adresse IP du serveur(selon un service externe, cette adresse est fiable, mais peut être en ipv6) :").$ipExterne. "<br>";
-echo "<h2>"._("Numéros de transfert actuels (programmés sur voip.ms)")."</h2>";
-if ($renvois === []) {
-	echo _("Aucun forwarding"."<br>\n");
-}
-if (empty($renvois)) {
-	echo _("Aucun forwardings trouvé.")."<br>\n";
+if ($nomFournisseur === null) {
+	echo "<h4>"._("Adresses IP pour configurer la liste blanche de l'API voip.")."</h4><br>";
+	echo _("Adresse IP du serveur(selon voip.ms, cette adresse est toujours la bonne, mais necessite un compte voip.ms configuré pour fonctionner) : ").$ipSelonVoipms."<br>";
+	echo _("Adresse IP du serveur(selon le serveur lui-même, cette adresse est rarement valide) :").$ipSelonLeServeur. "<br>";
+	echo _("Adresse IP du serveur(selon un service externe, cette adresse est fiable, mais peut être en ipv6) :").$ipExterne. "<br>";
+	echo "<h2>"._("Numéros de transfert actuels (programmés sur voip.ms)")."</h2>";
+	if ($renvois === []) {
+		echo _("Aucun forwarding"."<br>\n");
+	}
+	if (empty($renvois)) {
+		echo _("Aucun forwardings trouvé.")."<br>\n";
+	}
+} else {
+	echo "<h2>".sprintf(_("Répondants que les appels font sonner (%s)"), htmlspecialchars($nomFournisseur))."</h2>";
+	if (empty($renvois)) {
+		echo _("Personne de garde : les appels vont à la boîte vocale.")."<br>\n";
+	}
 }
 foreach ($renvois ?? [] as $renvoi) {
 	echo $renvoi['phone_number'] . "<br>\n";
@@ -68,6 +75,10 @@ if(!$remindersmsdaybefore->islogempty()) {
 if(!$remindersmshourbefore->islogempty()) {
 	echo "<h3>"._("Envoi de notifications SMS une heure avant :")."</h3>";
 	montrerLeJournal($remindersmshourbefore);
+}
+if($journalAppels !== null && !$journalAppels->islogempty()) {
+	echo "<h3>"._("Appels reçus :")."</h3>";
+	montrerLeJournal($journalAppels);
 }
 
 echo "</section>";

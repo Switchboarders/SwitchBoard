@@ -104,6 +104,11 @@ $emailmanager = new Courriel($userinformations->validationfeedbackemail);
 //On insère tout de suite la formule de politesse du courriel...
 $emailmanager->addlinetomessagebody(_("Bonjour ").$username.",\n");
 $emailmanager->addlinetomessagebody(_("Voici les statistiques pour la période mentionnée:"));
+// Les appels sortants de la ligne provinciale ne se lisent que chez voip.ms
+if (Fournisseur::estServi($userinformations->fournisseur)) {
+	echo $logmanager->writelinetolog(Fournisseur::messageSansRapports($userinformations->fournisseur))."\n";
+	exit(1);
+}
 //créer un objet $voipms avec notamment les dates from et to
 $voipms = new ClientVoipms($userinformations, $dateFrom,$dateTo);
 

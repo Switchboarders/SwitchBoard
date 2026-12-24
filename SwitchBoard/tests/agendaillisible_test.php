@@ -114,7 +114,9 @@ function redirigerVers(string $adresse): never {
 	throw new RedirectionPourEssai($adresse);
 }
 require_once dirname(__FILE__,2).'/src/commun/lesconstantes.php';
+require_once dirname(__FILE__,2).'/src/modules/telephonie/ClientTelephonie.php';
 require_once dirname(__FILE__,2).'/src/modules/telephonie/ClientVoipms.php';
+require_once dirname(__FILE__,2).'/src/modules/telephonie/GroupeDeSonnerie.php';
 require_once dirname(__FILE__,2).'/src/modules/telephonie/GroupeSonnerie.php';
 
 // Le vrai client, qui parle au faux compte, sauf pour les SMS : ils sont notés et ne partent pas

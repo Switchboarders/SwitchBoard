@@ -30,6 +30,30 @@ function isValidEmailList($emails) {
 function isValidUrl($url) {	
 	return filter_var($url, FILTER_VALIDATE_URL) !== false;
 }
+// L'identifiant d'un fournisseur autre que voip.ms, et ce qu'il demande en plus (espace, clé de vérification, clé de
+// l'adresse appel.php)
+function lireChampsDuFournisseur(InformationsUtilisateur $comite, array $champs): void {
+	$fournisseur = $comite->fournisseur;
+	$identifiant = trim($champs['voipmsusername'] ?? '');
+	if ($identifiant !== '' && !Fournisseur::identifiantValide($identifiant)) {
+		echo "<h2 style='color: red;'>".sprintf(_("Identifiant %s non valide (lettres, chiffres, tiret et soulignement seulement) !!"), Fournisseur::nom($fournisseur))."</h2>";
+		$identifiant = "";
+	}
+	$comite->voipmsusername = $identifiant;
+	if ($fournisseur === Fournisseur::SIGNALWIRE) {
+		$saisie = trim($champs['fournisseurespace'] ?? '');
+		$comite->fournisseurespace = Fournisseur::espaceSignalWire($saisie);
+		if ($saisie !== '' && $comite->fournisseurespace === '') {
+			echo "<h2 style='color: red;'>"._("Espace SignalWire non valide (ex. : monespace.signalwire.com) !!")."</h2>";
+		}
+	}
+	if (trim($champs['cleverification'] ?? '') !== '') {
+		$comite->cleverification = trim($champs['cleverification']);
+	}
+	if ($comite->cleappel === '') {
+		$comite->cleappel = bin2hex(random_bytes(16));
+	}
+}
 
 $this->webpageparent->initiatecalendar(); 
 	
@@ -47,8 +71,18 @@ $this->webpageparent->initiatecalendar();
 			requireCsrf();
 			commencerEnregistrement();
 			$enregistre = true;
-			if (isValidEmail($_POST['voipmsusername'])){
-			$this->webpageparent->userinformations->voipmsusername = $_POST['voipmsusername'];
+			$fournisseur = Fournisseur::lire($_POST['fournisseur'] ?? $this->webpageparent->userinformations->fournisseur);
+			if ($fournisseur !== $this->webpageparent->userinformations->fournisseur) {
+				// Le secret d'un fournisseur ne doit jamais partir chez un autre
+				$this->webpageparent->userinformations->voipmsapipassword = "";
+				$this->webpageparent->userinformations->cleverification = "";
+				$this->webpageparent->userinformations->fournisseur = $fournisseur;
+			}
+			if (Fournisseur::estServi($fournisseur)){
+				lireChampsDuFournisseur($this->webpageparent->userinformations, $_POST);
+			}
+			elseif (isValidEmail($_POST['voipmsusername'])){
+				$this->webpageparent->userinformations->voipmsusername = $_POST['voipmsusername'];
 			}
 			else{
 				if(!empty($_POST['voipmsusername'])){
@@ -57,11 +91,12 @@ $this->webpageparent->initiatecalendar();
 				$this->webpageparent->userinformations->voipmsusername = "";
 
 			}
-			// Champ secret à saisie unique : soumis vide, on conserve le mot de passe API
-			// voip.ms déjà en base (chargé plus haut par filluserinformationsfromdb) au
-			// lieu de l'effacer, puisque le formulaire ne le préremplit plus en clair.
+			// Champ secret à saisie unique : soumis vide, on conserve le secret déjà en base
+			// (chargé plus haut par filluserinformationsfromdb) au lieu de l'effacer, puisque
+			// le formulaire ne le préremplit pas en clair.
 			if ($_POST['voipmsapipassword'] !== ''){
-				$this->webpageparent->userinformations->voipmsapipassword = $_POST['voipmsapipassword'];
+				$this->webpageparent->userinformations->voipmsapipassword = Fournisseur::estServi($fournisseur)
+					? trim($_POST['voipmsapipassword']) : $_POST['voipmsapipassword'];
 			}
 			if(isValidUrl($_POST['calendarurl'])){
 				$this->webpageparent->userinformations->calendarurl = $_POST['calendarurl'];
@@ -127,9 +162,17 @@ $this->webpageparent->initiatecalendar();
 		// Update sb_chat api using sbchat token, if it does not exist, it must be created on the 
 		// SBChat info page. This is only to update this user name or password or did
 		$sbchatinfo = $this->webpageparent->databasemanager->getSbchatinfobyId($currentuserid);
-		if(!empty($sbchatinfo['sbchatapitoken']) and !empty($_POST['voipmsusername']) and !empty($this->webpageparent->userinformations->voipmsapipassword) and !empty($_POST['didnumber'])){
+		$compte = $this->webpageparent->userinformations;
+		if(!empty($sbchatinfo['sbchatapitoken']) and $enregistre and !empty($_POST['didnumber'])){
 			$sbchat = new ClientSwitchBoardChat($sbchatinfo['sbchatserveraddress']);
-			$sbchat->update_call_center($sbchatinfo['sbchatapitoken'],$_POST['voipmsusername'],$this->webpageparent->userinformations->voipmsapipassword,$_POST['didnumber']);
+			if (!Fournisseur::estServi($compte->fournisseur)) {
+				if (!empty($_POST['voipmsusername']) and !empty($compte->voipmsapipassword)) {
+					$sbchat->update_call_center($sbchatinfo['sbchatapitoken'],$_POST['voipmsusername'],$compte->voipmsapipassword,$_POST['didnumber']);
+				}
+			} elseif (Fournisseur::compteComplet($compte)) {
+				$sbchat->update_call_center($sbchatinfo['sbchatapitoken'],'','',$compte->didnumber,ClientSwitchBoardChat::champsFournisseur(
+					$compte->fournisseur,$compte->voipmsusername,$compte->voipmsapipassword,$compte->fournisseurespace,$compte->cleverification));
+			}
 		}
 		if ($enregistre) {
 			terminerEnregistrement();

@@ -15,7 +15,9 @@ class InformationsUtilisateur {
 }
 class Courriel {}
 require_once dirname(__FILE__,2).'/src/commun/lesconstantes.php';
+require_once dirname(__FILE__,2).'/src/modules/telephonie/ClientTelephonie.php';
 require_once dirname(__FILE__,2).'/src/modules/telephonie/ClientVoipms.php';
+require_once dirname(__FILE__,2).'/src/modules/telephonie/GroupeDeSonnerie.php';
 require_once dirname(__FILE__,2).'/src/modules/telephonie/GroupeSonnerie.php';
 
 require_once __DIR__.'/verifie.php';

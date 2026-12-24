@@ -65,10 +65,48 @@
 		<div class="login-triangle"></div>
 		 <a href='managementportal.php?page=mainpage' class='backbutton'>&#8249;</a>		<h2 class="login-header">Informations du compte</h2>
 		<form id="userinfoform" name="userinfoform" class="login-container" action=""  onsubmit="return validateForm()" method="post">
-			<input type='hidden' name='csrf_token' value='JETON'>			<div class='login-title'>Nom d'utilisateur SwitchBoard : <i>autonome</i></div><br>			<div class="login-title">Nom d'utilisateur voip.ms :</div>
+			<input type='hidden' name='csrf_token' value='JETON'>			<div class='login-title'>Nom d'utilisateur SwitchBoard : <i>autonome</i></div><br>			<p><label for="fournisseur" class="login-title">Fournisseur de téléphonie :</label>
+			<select name="fournisseur" id="fournisseur">
+			  <option value="voipms" selected>voip.ms</option>
+			  <option value="twilio">Twilio (non testé avec l&#039;API réelle)</option>
+			  <option value="signalwire">SignalWire (non testé avec l&#039;API réelle)</option>
+			  <option value="telnyx">Telnyx (non testé avec l&#039;API réelle)</option>
+			  <option value="plivo">Plivo (non testé avec l&#039;API réelle)</option>
+			</select></p>
+			<div class="alert alert-warning" data-fournisseurs='twilio' hidden>Twilio n&#039;a pas encore été essayé avec son API réelle : faites un appel et un texto d&#039;essai avant de vous en servir pour la ligne.</div>
+			<div class="alert alert-warning" data-fournisseurs='signalwire' hidden>SignalWire n&#039;a pas encore été essayé avec son API réelle : faites un appel et un texto d&#039;essai avant de vous en servir pour la ligne.</div>
+			<div class="alert alert-warning" data-fournisseurs='telnyx' hidden>Telnyx n&#039;a pas encore été essayé avec son API réelle : faites un appel et un texto d&#039;essai avant de vous en servir pour la ligne.</div>
+			<div class="alert alert-warning" data-fournisseurs='plivo' hidden>Plivo n&#039;a pas encore été essayé avec son API réelle : faites un appel et un texto d&#039;essai avant de vous en servir pour la ligne.</div>
+			<div class="login-title" data-fournisseurs='voipms'>Nom d'utilisateur voip.ms :</div>
+			<div class="login-title" data-fournisseurs='twilio' hidden>Account SID de Twilio :</div>
+			<div class="login-title" data-fournisseurs='signalwire' hidden>Project ID de SignalWire :</div>
+			<div class="login-title" data-fournisseurs='telnyx' hidden>Identifiant du compte Telnyx (facultatif) :</div>
+			<div class="login-title" data-fournisseurs='plivo' hidden>Auth ID de Plivo :</div>
 			<p><input value="banc-autonome" name="voipmsusername" type="text" placeholder="ex.monadressedecomptevoip@gmail.com"></p>
-			<div class="login-title">Mot de passe API voip.ms (pas le mot de passe du compte, celui de l'api !!): <span class='configured'>&#10003; configuré</span></div>
+			<div class="login-title" data-fournisseurs='voipms'>Mot de passe API voip.ms (pas le mot de passe du compte, celui de l'api !!): <span class='configured'>&#10003; configuré</span></div>
+			<div class="login-title" data-fournisseurs='twilio' hidden>Auth Token de Twilio : <span class='notconfigured'>non configuré</span></div>
+			<div class="login-title" data-fournisseurs='signalwire' hidden>Jeton d'API (API Token) de SignalWire : <span class='notconfigured'>non configuré</span></div>
+			<div class="login-title" data-fournisseurs='telnyx' hidden>Clé d'API (API Key) de Telnyx : <span class='notconfigured'>non configuré</span></div>
+			<div class="login-title" data-fournisseurs='plivo' hidden>Auth Token de Plivo : <span class='notconfigured'>non configuré</span></div>
 			<p><input value="" name="voipmsapipassword" type="password" autocomplete="new-password" placeholder="laisser vide pour conserver"></p>
+			<div data-fournisseurs='signalwire' hidden>
+				<div class="login-title">Espace SignalWire :</div>
+				<p><input value="" name="fournisseurespace" type="text" placeholder="monespace.signalwire.com"></p>
+			</div>
+			<div data-fournisseurs='signalwire telnyx' hidden>
+				<div class="login-title" data-fournisseurs='signalwire' hidden>Signing Key de SignalWire : <span class='notconfigured'>non configuré</span></div>
+				<div class="login-title" data-fournisseurs='telnyx' hidden>Clé publique (Public Key) de Telnyx, pour les textos de SwitchBoard Chat : <span class='notconfigured'>non configuré</span></div>
+				<p><input value="" name="cleverification" type="password" autocomplete="new-password" placeholder="laisser vide pour conserver"></p>
+			</div>
+<script>
+// Les libellés et les champs suivent le fournisseur choisi
+document.getElementById('fournisseur').addEventListener('change', function () {
+	var choisi = this.value;
+	document.querySelectorAll('[data-fournisseurs]').forEach(function (element) {
+		element.hidden = element.getAttribute('data-fournisseurs').split(' ').indexOf(choisi) === -1;
+	});
+});
+</script>
 			<div class="login-title">URL de l'agenda :</div>
 			<p><input value="https://agendas.banc.test/c/autonome.ics" name="calendarurl" type="text" placeholder="ex.https://calendar.google.com/calendar/ical/..."></p>
 			<p> <label for="calendartype" class="login-title">Type de calendrier :</label>
@@ -90,6 +128,7 @@ document.getElementById('calendartype').addEventListener('change', function () {
 </script>
 			<div class="login-title">Courriel de notification/validation :</div>
 			<p><input value="autonome@banc.test" name="validationfeedbackemail" type="text" placeholder="ex.moncourriel@gmail.com (plusieurs adresses séparées par des virgules sont acceptées)"></p>
+			<div data-fournisseurs='voipms'>
 			<div class="login-title">Nom du groupe de sonnerie (Maximum 15 caractères):				<div class="tooltip-container">
 				<span class="exclamation-mark">!</span>
 				<div class="tooltip-text">À chaque mise à jour, le groupe de sonnerie se réinitialisera à votre boîte vocale par défaut. Cependant, si vous avez besoin d'une boîte spécifique à un groupe de sonnerie, vous pouvez créer un boîte vocale ayant pour nom votre DID. Celle-ci sera utilisée à la place de la boîte vocale principale.</div>
@@ -98,7 +137,9 @@ document.getElementById('calendartype').addEventListener('change', function () {
 				
 
 			<p><input value="Groupe autonome" name="ringgroupname" maxlength="15" type="text" placeholder="ex.groupedesonnerie1"></p>
-						<div class="login-title">Durée de sonnerie (secondes, 1 à 60) :				<div class="tooltip-container">
+			</div>
+						<div class="alert alert-warning" data-fournisseurs='twilio signalwire telnyx plivo' hidden>Tous les répondants sonnent ensemble, pendant la plus longue de leurs durées.</div>
+			<div class="login-title">Durée de sonnerie (secondes, 1 à 60) :				<div class="tooltip-container">
 				<span class="exclamation-mark">!</span>
 				<div class="tooltip-text">Vide : 25 secondes. Pour un seul répondant, le repère nbsec->20 dans la description de son événement de l'agenda a priorité sur ce réglage.</div>
 				</div>

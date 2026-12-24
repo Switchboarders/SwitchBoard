@@ -43,10 +43,10 @@ private DatabaseManager $databasemanager;
                 $user_wanting_token = $this->databasemanager->getuserinfobyid($generate_token_for_id_user);
                 $user_wanting_token_privilege_level = $this->databasemanager->getuserbyid($generate_token_for_id_user)['privilegelevel'];
                 if($user_wanting_token){
-                    // Sans compte voip.ms (comité qui n'utilise que le clavardage Web) : les trois champs vides. À moitié
-                    // remplis, c'est une erreur de saisie.
-                    $sansVoipms = empty($user_wanting_token['voipmsusername']) && empty($user_wanting_token['voipmsapipassword']) && empty($user_wanting_token['didnumber']);
-                    if (!$sansVoipms && (empty($user_wanting_token['voipmsusername'])||empty($user_wanting_token['voipmsapipassword'])||empty($user_wanting_token['didnumber']))){
+                    // Sans compte de téléphonie (comité qui n'utilise que le clavardage Web) : les trois champs vides. À
+                    // moitié remplis, c'est une erreur de saisie.
+                    $sansVoipms = self::sansTelephonie($user_wanting_token);
+                    if (self::telephonieAMoitieRemplie($user_wanting_token)){
                         echo(_("Veuillez remplir votre nom d'utilisateur voip.ms ainsi que votre mot de passe API et votre DID dans la section informations du compte (ou laissez les trois vides pour un comité sans voip.ms, clavardage Web seulement)."));
                     }else{
 
@@ -56,9 +56,16 @@ private DatabaseManager $databasemanager;
                             $tokenprivilege = 0;
                         }
                         echo(_("Demande d'un nouveau jeton en cours..."));
-                        $request = $sansVoipms
-                            ? $this->add_new_call_center($requester_sbchat_info['sbchatapitoken'],'','','',$tokenprivilege,false,self::reference_comite($generate_token_for_id_user))
-                            : $this->add_new_call_center($requester_sbchat_info['sbchatapitoken'],$user_wanting_token['voipmsusername'],$user_wanting_token['voipmsapipassword'],$user_wanting_token['didnumber'],$tokenprivilege);
+                        $fournisseur = Fournisseur::lire($user_wanting_token['fournisseur'] ?? null);
+                        if ($sansVoipms) {
+                            $request = $this->add_new_call_center($requester_sbchat_info['sbchatapitoken'],'','','',$tokenprivilege,false,self::reference_comite($generate_token_for_id_user));
+                        } elseif (Fournisseur::estServi($fournisseur)) {
+                            $request = $this->add_new_call_center($requester_sbchat_info['sbchatapitoken'],'','',$user_wanting_token['didnumber'],$tokenprivilege,false,'',
+                                self::champsFournisseur($fournisseur,$user_wanting_token['voipmsusername'],$user_wanting_token['voipmsapipassword'],
+                                    (string)$user_wanting_token['fournisseurespace'],$user_wanting_token['cleverification']));
+                        } else {
+                            $request = $this->add_new_call_center($requester_sbchat_info['sbchatapitoken'],$user_wanting_token['voipmsusername'],$user_wanting_token['voipmsapipassword'],$user_wanting_token['didnumber'],$tokenprivilege);
+                        }
                         if(!is_null($request) && array_key_exists('querystatus',$request) && $request['querystatus'] == "Success" && array_key_exists('vec_answer',$request)&& array_key_exists('0',$request['vec_answer'])){
                             echo("It worked");
                             $usersbchatinfo = $this->databasemanager->getSbchatinfobyId($generate_token_for_id_user);
@@ -510,7 +517,33 @@ private DatabaseManager $databasemanager;
         }
         return 'switchboard:'.$id.':'.intval($iduser);
     }
-    public function add_new_call_center($callcenterapitoken,$voip_ms_username,$voip_ms_api_password,$call_center_did,$privilege_level=0,$renew_api_token=false,$committee_ref=''){
+    // Aucun identifiant, secret ni numéro : un comité sans téléphonie (clavardage Web seulement). $ligne : la table userinfo.
+    public static function sansTelephonie(array $ligne): bool {
+        return empty($ligne['voipmsusername']) && empty($ligne['voipmsapipassword']) && empty($ligne['didnumber']);
+    }
+
+    public static function telephonieAMoitieRemplie(array $ligne): bool {
+        if (self::sansTelephonie($ligne)) {
+            return false;
+        }
+        $compte = Fournisseur::compteRempli(Fournisseur::lire($ligne['fournisseur'] ?? null),
+            (string)($ligne['voipmsusername'] ?? ''), (string)($ligne['voipmsapipassword'] ?? ''));
+        return !$compte || empty($ligne['didnumber']);
+    }
+
+    // Les champs d'un fournisseur autre que voip.ms. Ils ont leurs propres noms : un serveur SwitchBoard Chat trop ancien
+    // les ignore et refuse la demande, au lieu de prendre ces secrets pour ceux de voip.ms.
+    public static function champsFournisseur(string $fournisseur, string $identifiant, string $secret, string $espace, string $cleverification): array {
+        return [
+            "provider" => $fournisseur,
+            "provider_account" => $identifiant,
+            "provider_secret" => $secret,
+            "provider_space" => $espace,
+            "provider_verification_key" => $cleverification,
+        ];
+    }
+
+    public function add_new_call_center($callcenterapitoken,$voip_ms_username,$voip_ms_api_password,$call_center_did,$privilege_level=0,$renew_api_token=false,$committee_ref='',array $champs_fournisseur=[]){
         $data = [
             "command" => "add_new_call_center",
             "voip_ms_username" =>  $voip_ms_username,
@@ -522,6 +555,7 @@ private DatabaseManager $databasemanager;
         if ($committee_ref !== '') {
             $data["committee_ref"] = $committee_ref;
         }
+        $data += $champs_fournisseur;
         $request = self::send_api_request($callcenterapitoken,$data,$this->sbchaturl);
         return json_decode($request['response'],true);
     }
@@ -589,14 +623,14 @@ private DatabaseManager $databasemanager;
         return rtrim((string)$base, '/').'#'.$jumelage['code'];
     }
 
-    public function update_call_center($callcenterapitoken,$voip_ms_username,$voip_ms_api_password,$call_center_did){
+    public function update_call_center($callcenterapitoken,$voip_ms_username,$voip_ms_api_password,$call_center_did,array $champs_fournisseur=[]){
         $data = [
             "command" => "update_call_center",
             "api_token" => $callcenterapitoken,
             "voip_ms_username" =>  $voip_ms_username,
             "voip_ms_api_password" =>  $voip_ms_api_password,
             "call_center_did" => $call_center_did,
-        ];
+        ] + $champs_fournisseur;
         $request = self::send_api_request($callcenterapitoken,$data,$this->sbchaturl);
         return json_decode($request['response'],true);
     }

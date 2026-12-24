@@ -46,6 +46,9 @@ $services = [
 	'oauth2.googleapis.com' => 'google.php',
 	'codeload.github.com' => 'github.php',
 ];
+foreach (['api.twilio.com', 'banc.signalwire.com', 'api.telnyx.com', 'api.plivo.com', 'media.plivo.com', 'banc-telnyx.s3.amazonaws.com'] as $fournisseur) {
+	$services[$fournisseur] = 'fournisseurs.php';
+}
 if (isset($services[$hote])) {
 	require __DIR__.'/'.$services[$hote];
 	return;

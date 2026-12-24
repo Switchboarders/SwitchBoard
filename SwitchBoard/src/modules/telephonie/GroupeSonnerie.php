@@ -5,7 +5,7 @@
  *
  * La classe n'écrit pas à l'écran : ce que la page « Forcer » et les crons affichent passe par $dire, que l'appelant fournit.
  */
-class GroupeSonnerie {
+class GroupeSonnerie implements GroupeDeSonnerie {
 	// Réglages d'un répondant dans le groupe de sonnerie quand ni l'agenda ni le comité n'en
 	// donnent (issues #62 et #35). voip.ms accepte une durée de 1 à 60 s, et 0 ou 1 pour « Faire le 1 ».
 	const DUREE_SONNERIE_DEFAUT = 25;

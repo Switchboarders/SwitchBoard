@@ -43,6 +43,12 @@ services:
       - agendas.banc.test:127.0.0.1
       - sbchat.banc.test:127.0.0.1
       - mas.banc.test:127.0.0.1
+      - api.twilio.com:127.0.0.1
+      - banc.signalwire.com:127.0.0.1
+      - api.telnyx.com:127.0.0.1
+      - api.plivo.com:127.0.0.1
+      - media.plivo.com:127.0.0.1
+      - banc-telnyx.s3.amazonaws.com:127.0.0.1
     volumes:
       - .:/banc:ro
     healthcheck:

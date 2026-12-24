@@ -11,3 +11,9 @@ oauth2.googleapis.com
 agendas.banc.test
 sbchat.banc.test
 mas.banc.test
+api.twilio.com
+banc.signalwire.com
+api.telnyx.com
+api.plivo.com
+media.plivo.com
+banc-telnyx.s3.amazonaws.com

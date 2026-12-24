@@ -34,6 +34,11 @@ class RapportCoutsDid {
 		$emailmanager = new Courriel($userinformations->validationfeedbackemail);
 		$corps = new CorpsDuRapport($emailmanager, $logmanager);
 		$sujetEnErreur = _("Rapport de coûts par DID : erreur d'extraction");
+		if (Fournisseur::estServi($userinformations->fournisseur)) {
+			$corps->dire(Fournisseur::messageSansRapports($userinformations->fournisseur));
+			return $this->resultat(false, $username, $emailmanager, null, $typeCompte);
+		}
+
 		$corps->ajouter(_("Bonjour ").$username.",\n");
 		$corps->ajouter(_("Voici la répartition des coûts par DID pour la période mentionnée:"));
 

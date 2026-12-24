@@ -14,12 +14,69 @@
 		<form id="userinfoform" name="userinfoform" class="login-container" action=""  onsubmit="return validateForm()" method="post">
 			<?php echo csrfField(); ?>
 			<?php echo ligneNomUtilisateur($this->webpageparent->databasemanager,$currentuserid); ?>
-			<div class="login-title"><?php echo(_("Nom d'utilisateur voip.ms :"));?></div>
-			<p><input value="<?php echo htmlspecialchars($this->webpageparent->userinformations->voipmsusername);?>" name="voipmsusername" type="text" placeholder="<?php echo(_("ex.monadressedecomptevoip@gmail.com"));?>"></p>
-			<div class="login-title"><?php echo(_("Mot de passe API voip.ms (pas le mot de passe du compte, celui de l'api !!):"));
-				echo $this->webpageparent->userinformations->voipmsapipassword !== '' ? " <span class='configured'>&#10003; "._("configuré")."</span>" : " <span class='notconfigured'>"._("non configuré")."</span>";
-			?></div>
+<?php
+// Les libellés propres à chaque fournisseur : seuls ceux du fournisseur choisi sont visibles
+$choisi = $compte->fournisseur;
+$selon = fn(string ...$pour) => " data-fournisseurs='".implode(' ', $pour)."'".(in_array($choisi, $pour, true) ? '' : ' hidden');
+$etat = fn(string $secret) => $secret !== '' ? " <span class='configured'>&#10003; "._("configuré")."</span>" : " <span class='notconfigured'>"._("non configuré")."</span>";
+$identifiants = [
+	'voipms' => _("Nom d'utilisateur voip.ms :"),
+	'twilio' => _("Account SID de Twilio :"),
+	'signalwire' => _("Project ID de SignalWire :"),
+	'telnyx' => _("Identifiant du compte Telnyx (facultatif) :"),
+	'plivo' => _("Auth ID de Plivo :"),
+];
+$secrets = [
+	'voipms' => _("Mot de passe API voip.ms (pas le mot de passe du compte, celui de l'api !!):"),
+	'twilio' => _("Auth Token de Twilio :"),
+	'signalwire' => _("Jeton d'API (API Token) de SignalWire :"),
+	'telnyx' => _("Clé d'API (API Key) de Telnyx :"),
+	'plivo' => _("Auth Token de Plivo :"),
+];
+$autres = array_values(array_diff(array_keys(Fournisseur::NOMS), ['voipms']));
+?>
+			<p><label for="fournisseur" class="login-title"><?php echo(_("Fournisseur de téléphonie :"));?></label>
+			<select name="fournisseur" id="fournisseur">
+<?php foreach (array_keys(Fournisseur::NOMS) as $cle): ?>
+			  <option value="<?php echo $cle;?>"<?php if ($choisi === $cle) echo " selected";?>><?php echo htmlspecialchars(Fournisseur::nomAvecMention($cle));?></option>
+<?php endforeach; ?>
+			</select></p>
+<?php foreach ($autres as $cle): if (!Fournisseur::aEteEssaye($cle)): ?>
+			<div class="alert alert-warning"<?php echo $selon($cle);?>><?php echo htmlspecialchars(sprintf(_("%s n'a pas encore été essayé avec son API réelle : faites un appel et un texto d'essai avant de vous en servir pour la ligne."), Fournisseur::nom($cle)));?></div>
+<?php endif; endforeach; ?>
+<?php foreach ($identifiants as $cle => $libelle): ?>
+			<div class="login-title"<?php echo $selon($cle);?>><?php echo $libelle;?></div>
+<?php endforeach; ?>
+			<p><input value="<?php echo htmlspecialchars($compte->voipmsusername);?>" name="voipmsusername" type="text" placeholder="<?php echo $choisi === 'voipms' ? _("ex.monadressedecomptevoip@gmail.com") : '';?>"></p>
+<?php foreach ($secrets as $cle => $libelle): ?>
+			<div class="login-title"<?php echo $selon($cle);?>><?php echo $libelle.$etat($choisi === $cle ? $compte->voipmsapipassword : '');?></div>
+<?php endforeach; ?>
 			<p><input value="" name="voipmsapipassword" type="password" autocomplete="new-password" placeholder="<?php echo(_("laisser vide pour conserver"));?>"></p>
+			<div<?php echo $selon('signalwire');?>>
+				<div class="login-title"><?php echo(_("Espace SignalWire :"));?></div>
+				<p><input value="<?php echo htmlspecialchars($compte->fournisseurespace);?>" name="fournisseurespace" type="text" placeholder="monespace.signalwire.com"></p>
+			</div>
+			<div<?php echo $selon('signalwire', 'telnyx');?>>
+				<div class="login-title"<?php echo $selon('signalwire');?>><?php echo _("Signing Key de SignalWire :").$etat($compte->cleverification);?></div>
+				<div class="login-title"<?php echo $selon('telnyx');?>><?php echo _("Clé publique (Public Key) de Telnyx, pour les textos de SwitchBoard Chat :").$etat($compte->cleverification);?></div>
+				<p><input value="" name="cleverification" type="password" autocomplete="new-password" placeholder="<?php echo(_("laisser vide pour conserver"));?>"></p>
+			</div>
+<?php if ($adresseAppel !== ''): ?>
+			<div<?php echo $selon($choisi);?>>
+				<div class="login-title"><?php echo htmlspecialchars(sprintf(_("Adresse à inscrire chez %s pour les appels reçus sur le numéro (méthode POST) :"), Fournisseur::nom($choisi)));?></div>
+				<p><input value="<?php echo htmlspecialchars($adresseAppel);?>" type="text" readonly onclick="this.select()" aria-label="<?php echo(_("Adresse des appels"));?>"></p>
+				<div class="alert alert-warning"><?php echo(_("Cette adresse est secrète. Inscrivez aussi chez le fournisseur une adresse de secours : elle sert si ce serveur ne répond pas."));?></div>
+			</div>
+<?php endif; ?>
+<script>
+// Les libellés et les champs suivent le fournisseur choisi
+document.getElementById('fournisseur').addEventListener('change', function () {
+	var choisi = this.value;
+	document.querySelectorAll('[data-fournisseurs]').forEach(function (element) {
+		element.hidden = element.getAttribute('data-fournisseurs').split(' ').indexOf(choisi) === -1;
+	});
+});
+</script>
 			<div class="login-title"><?php echo(_("URL de l'agenda :"));?></div>
 			<p><input value="<?php echo htmlspecialchars($this->webpageparent->userinformations->calendarurl);?>" name="calendarurl" type="text" placeholder="ex.https://calendar.google.com/calendar/ical/..."></p>
 			<p> <label for="calendartype" class="login-title"><?php echo(_("Type de calendrier :"));?></label>
@@ -46,6 +103,7 @@ document.getElementById('calendartype').addEventListener('change', function () {
 <?php if ($this->webpageparent->userinformations->validationfeedbackemail === ''): // un rappel, pas un blocage : ce peut être voulu ?>
 			<div class="alert alert-warning"><?php echo(_("Aucun courriel : ce compte ne recevra ni les rapports ni les avis (sonnerie, SMS, SwitchBoard Chat)."));?></div>
 <?php endif; ?>
+			<div<?php echo $selon('voipms');?>>
 			<div class="login-title"><?php echo(_("Nom du groupe de sonnerie (Maximum 15 caractères):"));?>
 				<div class="tooltip-container">
 				<span class="exclamation-mark">!</span>
@@ -55,7 +113,9 @@ document.getElementById('calendartype').addEventListener('change', function () {
 				
 
 			<p><input value="<?php echo htmlspecialchars($this->webpageparent->userinformations->ringgroupname);?>" name="ringgroupname" maxlength="15" type="text" placeholder="<?php echo(_("ex.groupedesonnerie1"));?>"></p>
+			</div>
 			<?php $ui = $this->webpageparent->userinformations; ?>
+			<div class="alert alert-warning"<?php echo $selon(...$autres);?>><?php echo(_("Tous les répondants sonnent ensemble, pendant la plus longue de leurs durées."));?></div>
 			<div class="login-title"><?php echo(_("Durée de sonnerie (secondes, 1 à 60) :"));?>
 				<div class="tooltip-container">
 				<span class="exclamation-mark">!</span>

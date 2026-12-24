@@ -10,6 +10,7 @@
 class InformationsUtilisateur { public string $voipmsusername = ""; public string $voipmsapipassword = ""; public $iduser = 0; public $username = ""; }
 // L'amorce déclare l'autoload de src/modules/ (Journal, pour les erreurs au journal)
 require_once dirname(__FILE__,2).'/src/commun/lesconstantes.php';
+require_once dirname(__FILE__,2).'/src/modules/telephonie/ClientTelephonie.php';
 require_once dirname(__FILE__,2).'/src/modules/telephonie/ClientVoipms.php';
 
 require_once __DIR__.'/verifie.php';

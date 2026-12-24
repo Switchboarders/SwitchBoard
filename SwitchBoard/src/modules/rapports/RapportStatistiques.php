@@ -31,6 +31,11 @@ class RapportStatistiques {
 			return $this->resultat(false, $username, $emailmanager, null, $typeCompte);
 		}
 
+		if (Fournisseur::estServi($userinformations->fournisseur)) {
+			$corps->dire(Fournisseur::messageSansRapports($userinformations->fournisseur));
+			return $this->resultat(false, $username, $emailmanager, null, $typeCompte);
+		}
+
 		$corps->ajouter(_("Bonjour ").$username.",\n");
 		$corps->ajouter(_("Voici les statistiques pour la période mentionnée:"));
 

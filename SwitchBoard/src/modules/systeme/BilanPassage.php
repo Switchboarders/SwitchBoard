@@ -14,6 +14,7 @@ class BilanPassage {
 	private string $cron;
 	private array $reussites = [];
 	private array $echecsVoipms = [];
+	private array $fournisseurs = [];
 	private array $exceptions = [];
 	private array $passagesEnEchec = [];
 
@@ -27,12 +28,19 @@ class BilanPassage {
 	/**
 	 * Le résultat du groupe de sonnerie d'un comité. $echec : la raison, ou null si le groupe n'est pas en échec.
 	 */
-	public function noterGroupe(int $iduser, ?string $echec): void {
+	public function noterGroupe(int $iduser, ?string $echec, string $fournisseur = Fournisseur::VOIPMS): void {
+		$this->fournisseurs[$iduser] = $fournisseur;
 		if ($echec === null) {
 			$this->reussites[] = $iduser;
 			return;
 		}
 		$this->echecsVoipms[$iduser] = $echec;
+	}
+
+	private function remede(string $fournisseur): string {
+		return Fournisseur::estServi($fournisseur)
+			? sprintf(_("Vérifiez le compte %s dans « Informations du compte » (identifiant, secret, numéro). Le journal du comité donne le détail."), Fournisseur::nom($fournisseur))
+			: _("Vérifiez le mot de passe de l'API et l'adresse IP autorisée dans le compte voip.ms. Le journal du comité donne le détail.");
 	}
 
 	public function noterException(int $iduser, string $message): void {
@@ -95,7 +103,7 @@ class BilanPassage {
 			$lignes = [
 				sprintf(_("Le groupe de sonnerie n'a pas pu être mis à jour depuis %d passages de suite du cron."), $this->passagesEnEchec[$iduser]),
 				_("Dernière raison : ").$this->sansSecret($raison),
-				_("Vérifiez le mot de passe de l'API et l'adresse IP autorisée dans le compte voip.ms. Le journal du comité donne le détail."),
+				$this->remede($this->fournisseurs[$iduser] ?? Fournisseur::VOIPMS),
 				_("Ce courriel part au plus une fois par 24 heures, tant que le problème dure."),
 			];
 			$envoyes += (int)$this->envoyer($memoire, $courriel, $iduser, MemoireAlertes::VOIPMS, _("Groupe de sonnerie en échec"), $lignes);

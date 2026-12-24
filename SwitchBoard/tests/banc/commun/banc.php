@@ -78,6 +78,17 @@ function viderJournalFaux(): void {
 	@unlink(ETAT_BANC.'/journal.jsonl');
 }
 
+// Les tables d'une installation neuve : celles du point de départ ($depart) et celles que créent les migrations du dépôt
+function avecTablesDesMigrations(array $depart): array {
+	foreach (glob(APPLI.'/src/updatejson/migrations/*.sql') as $migration) {
+		preg_match_all('/^CREATE TABLE (?:IF NOT EXISTS )?`?([a-z_]+)`?/mi', file_get_contents($migration), $creees);
+		$depart = array_merge($depart, $creees[1]);
+	}
+	$depart = array_unique($depart);
+	sort($depart);
+	return $depart;
+}
+
 // Comme verifie(), pour un défaut connu du code actuel : le dit sans rendre le banc rouge. Quand le
 // défaut est corrigé, l'appel devient un verifie() (mise à jour : étape 3 du plan).
 function connu(bool $conditionVoulue, string $description): void {

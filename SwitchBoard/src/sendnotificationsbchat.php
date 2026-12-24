@@ -71,7 +71,7 @@ while ($row = $userservicetable->fetch_assoc()){
 		$logmanager->writelinetolog("Voipusername: ".$userinformations->voipmsusername);
 		echo "\nsendnotificationsbchat: On traite l'utilisateur: $nomUtilisateur \n";
 		$emailmanager = new Courriel($userinformations->validationfeedbackemail);
-		$voipms = new ClientVoipms($userinformations);
+		$voipms = FabriqueTelephonie::client($userinformations);
 		$calendarmanager = new TraitementComite($userinformations,$emailmanager,$voipms);
 		$sbchatanswer = $calendarmanager->sendremindersbchat($row['iduser'],$notificationtime);
 		$logmanager->writelinetolog($sbchatanswer."\n");

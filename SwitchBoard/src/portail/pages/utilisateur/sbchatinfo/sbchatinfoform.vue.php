@@ -59,12 +59,16 @@
 			}
 
 			if(!empty($sbchathashedtoken)){
-				echo "<div class='login-title' onclick='copyToClipboard('Text to copy'); return false;'>". _("Hook SMS à copier/coller dans votre DID voip.ms :")."</div>";
+				echo "<div class='login-title' onclick='copyToClipboard('Text to copy'); return false;'>". (Fournisseur::estServi($fournisseurDuComite)
+					? htmlspecialchars(sprintf(_("Adresse à inscrire chez %s pour les textos reçus (méthode POST) :"), Fournisseur::nomAvecMention($fournisseurDuComite)))
+					: _("Hook SMS à copier/coller dans votre DID voip.ms :"))."</div>";
 				echo "<div class='login-title'>"._("Cliquez pour copier :")." </div>";
 				?>
 				<a href="#" class="copy-link" onclick="copyText('<?php echo htmlspecialchars(addslashes($voipmshook), ENT_QUOTES);?>', this); return false;"><?php echo htmlspecialchars($voipmshook);?></a>
 
+<?php if ($voipmshooktest !== ''): ?>
 				<div class="login-title"><?php echo("<A href ='".htmlspecialchars($voipmshooktest, ENT_QUOTES)."' target = '_blank'>"._("Tester le hook (la page devrait retourner ok)"));?></A></div>
+<?php endif; ?>
 				<?php
 				// Example: https://mysite.com/sms.php?to={TO}&from={FROM}&message={MESSAGE}&files={MEDIA}&id={ID}&date={TIMESTAMP}
 

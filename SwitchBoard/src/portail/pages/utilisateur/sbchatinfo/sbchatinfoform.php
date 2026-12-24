@@ -32,7 +32,11 @@ if ($sbchatinfo == false) {
 // Ce que la vue montre en plus : le droit de demander un jeton, et les deux liens du hook SMS (seulement s'il y a un jeton)
 $peutDemanderUnJeton = $dbmanager->getcurrentuserprivilegelevel() <= 0;
 $voipmshook = $voipmshooktest = '';
-if(!empty($sbchathashedtoken)){
+$fournisseurDuComite = $dbmanager->lireAccesAppel((int)$currentuserid)['fournisseur'] ?? Fournisseur::VOIPMS;
+if(!empty($sbchathashedtoken) && Fournisseur::estServi($fournisseurDuComite)){
+	// Les autres fournisseurs signent leurs requêtes : pas de lien d'essai à ouvrir dans le navigateur
+	$voipmshook = $sbchatserveraddress."/sms_api/".$fournisseurDuComite."?sbchatapikey=".$sbchathashedtoken;
+} elseif(!empty($sbchathashedtoken)){
 	$voipmshook =  $sbchatserveraddress. "/voip_api?to={TO}&from={FROM}&message={MESSAGE}&files={MEDIA}&id={ID}&date={TIMESTAMP}&sbchatapikey=".$sbchathashedtoken;
 	$userinfo = $dbmanager->getuserinfobyid($currentuserid);
 	$voipmshooktest = $sbchatserveraddress. "/voip_api?to=".$userinfo['didnumber']. "&from=0000000000&message=".urlencode(_("Ceci est un test"))."&files=none&id=".random_int(1,100000)."&date=251200&sbchatapikey=".$sbchathashedtoken;

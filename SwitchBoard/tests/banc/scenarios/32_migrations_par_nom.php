@@ -73,12 +73,11 @@ garderCopieInstallation();
 $erreurs = installerBD();
 verifie($erreurs === [], "installation neuve : aucune erreur (".implode(' | ', $erreurs).")");
 preg_match_all('/CREATE TABLE `([a-z_]+)`/', DatabaseManager::structureDeDepart(), $tablesDeDepart);
-$tablesAttendues = $tablesDeDepart[1];
-sort($tablesAttendues);
+$tablesAttendues = avecTablesDesMigrations($tablesDeDepart[1]);
 $tablesNeuves = array_column(connexionBD()->query('SHOW TABLES')->fetch_all(), 0);
 sort($tablesNeuves);
 verifie(in_array('migrations_appliquees', $tablesAttendues, true) && $tablesNeuves === $tablesAttendues,
-	"installation neuve : les tables du point de départ, dont migrations_appliquees, ni plus ni moins (".implode(',', $tablesNeuves).")");
+	"installation neuve : les tables du point de départ et des migrations, dont migrations_appliquees, ni plus ni moins (".implode(',', $tablesNeuves).")");
 verifie(connexionBD()->query("SELECT COUNT(*) FROM parameters WHERE paramname IN ('db version', 'date maj version')")->fetch_row()[0] == 0, "installation neuve : pas de ligne 'db version'");
 $duDepot = Migrations::lireDossier(DOSSIER_UPDATEJSON.NOM_DOSSIER_MIGRATIONS);
 $versionInstallee = versionCode();

@@ -33,6 +33,10 @@ define('FUSEAU_HORAIRE', 'America/New_York');
 defined('DELAI_SECOND_ESSAI_COURRIEL') || define('DELAI_SECOND_ESSAI_COURRIEL', 5);
 defined('DELAI_SECOND_ESSAI_CANARI') || define('DELAI_SECOND_ESSAI_CANARI', 30);
 
+// Les fournisseurs de téléphonie jamais essayés avec leur API réelle : l'application le dit à côté de leur nom. On en
+// retire un quand un appel et un texto ont réussi avec un vrai compte (voir PROVIDERS.md).
+define('FOURNISSEURS_NON_TESTES', ['twilio', 'signalwire', 'telnyx', 'plivo']);
+
 // Variables spécifiques au projet
 // Le jeton GitHub est facultatif : le dépôt est public, et la mise à jour l'interroge sans
 // jeton. Un jeton (lecture seule) ne sert qu'à lever la limite de GitHub pour les requêtes

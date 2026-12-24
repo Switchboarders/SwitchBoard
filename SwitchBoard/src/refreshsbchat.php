@@ -72,7 +72,7 @@ while ($row = $userservicetable->fetch_assoc()){
 	$leUser = $userinformations->voipmsusername;
 	echo "\nrefreshsbchat: On traite le user: $leUser \n";
 	$emailmanager = new Courriel($userinformations->validationfeedbackemail);
-	$voipms = new ClientVoipms($userinformations);
+	$voipms = FabriqueTelephonie::client($userinformations);
 	$calendarmanager = new TraitementComite($userinformations,$emailmanager,$voipms);
 	$sbchatanswer = $calendarmanager->refreshsbchat($row['iduser']);
 	$logmanager->writelinetolog($sbchatanswer."\n");

@@ -54,7 +54,7 @@ class TokenAccess {
 		$iduser = $this->getIduserFromToken($token);
 		$userinformations = new InformationsUtilisateur($iduser,True);
 		$emailmanager = new Courriel($userinformations->validationfeedbackemail);	
-		$this->calendarmanager = new TraitementComite($userinformations,$emailmanager,new ClientVoipms($userinformations));
+		$this->calendarmanager = new TraitementComite($userinformations,$emailmanager,FabriqueTelephonie::client($userinformations));
 		
 		echo htmlDeLaValidation($this->calendarmanager->validerAgenda());
 	}

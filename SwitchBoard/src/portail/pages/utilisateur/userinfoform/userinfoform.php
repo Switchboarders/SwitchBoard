@@ -11,5 +11,13 @@ ob_start();
 $this->webpageparent->tokenaccess->getusertokenlink($currentuserid);
 $lienDeValidation = ob_get_clean();
 
+// L'adresse à inscrire chez un fournisseur autre que voip.ms, une fois le compte enregistré
+$compte = $this->webpageparent->userinformations;
+$adresseAppel = '';
+if (Fournisseur::estServi($compte->fournisseur) && $compte->cleappel !== '') {
+	$base = 'https://'.$_SERVER['HTTP_HOST'].rtrim(dirname($_SERVER['SCRIPT_NAME']), '/').'/appel.php';
+	$adresseAppel = AppelEntrant::adresse($base, intval($currentuserid), $compte->cleappel);
+}
+
 // La vue : ce que la personne voit, à partir des variables ci-dessus
 include PORTAIL_DIRECTORY.'pages/utilisateur/userinfoform/userinfoform.vue.php';

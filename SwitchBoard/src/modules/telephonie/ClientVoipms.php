@@ -7,7 +7,7 @@
  * (string) : erreur réseau, HTTP ou réponse illisible. Un statut d'erreur de voip.ms sous HTTP 200 (p. ex.
  * invalid_credentials) n'est pas une string : il est dans le tableau retourné, ou expliqué par dernierStatut().
  */
-class ClientVoipms {
+class ClientVoipms implements ClientTelephonie {
 	// Au-delà de cette durée depuis le début du script (cron ou page), plus aucune reprise : lors
 	// d'une panne prolongée de voip.ms, les reprises ne doivent pas allonger le passage du cron
 	// au point de chevaucher le suivant (cron aux 10 ou 15 min selon le serveur).

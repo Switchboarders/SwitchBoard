@@ -83,11 +83,13 @@ while ($row = $userservicetable->fetch_assoc()){
 	$logmanager->writelinetolog("Voipusername: ".$userinformations->voipmsusername);
 	echo "\nsendnotificationsmss: On traite l'utilisateur: $nomUtilisateur \n";
 	$emailmanager = new Courriel($userinformations->validationfeedbackemail);
-	$voipms = new ClientVoipms($userinformations);
+	$voipms = FabriqueTelephonie::client($userinformations);
 	$calendarmanager = new TraitementComite($userinformations,$emailmanager,$voipms);
 	$voipmsanswer = $calendarmanager->sendremindersms($row['iduser'],True,$notificationtime);
 	$voipms->ecrireMesuresAuJournal($logmanager, microtime(true) - $debutUtilisateur);
-	$logmanager->writelinetolog(_("Résultat de l'échange avec voip.ms : ").$voipmsanswer);
+	$logmanager->writelinetolog((Fournisseur::estServi($userinformations->fournisseur)
+		? sprintf(_("Résultat de l'échange avec %s : "), Fournisseur::nom($userinformations->fournisseur))
+		: _("Résultat de l'échange avec voip.ms : ")).$voipmsanswer);
 	$counter++;
 	$logmanager->decrementtab();
 	} catch (\Throwable $erreur) {

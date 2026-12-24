@@ -511,8 +511,8 @@ $tablesNeuves = array_column(connexionBD()->query('SHOW TABLES')->fetch_all(), 0
 sort($tablesNeuves);
 $tablesAttendues = array_column($definitions, 1);
 sort($tablesAttendues);
-verifie(count($definitions) === 10 && in_array('migrations_appliquees', $tablesAttendues, true) && $tablesNeuves === $tablesAttendues,
-	"installation neuve : les 10 tables du point de départ, dont celle des migrations, ni plus ni moins (".implode(',', $tablesNeuves).")");
+verifie(count($definitions) === 10 && in_array('migrations_appliquees', $tablesAttendues, true) && $tablesNeuves === avecTablesDesMigrations($tablesAttendues),
+	"installation neuve : les 10 tables du point de départ, dont celle des migrations, et celles des migrations, ni plus ni moins (".implode(',', $tablesNeuves).")");
 $installees = array_combine($tablesAttendues, array_map($definitionDe, $tablesAttendues));
 // La même BD refaite à la main : le point de départ seul, d'abord
 viderBD();
