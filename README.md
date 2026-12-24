@@ -9,6 +9,9 @@ SwitchBoard is a web portal for volunteer AA help-line committees. It reads each
 its voip.ms ring group in step with it, sends SMS and SwitchBoard Chat reminders to the volunteers on call, and emails
 monthly cost and call statistics reports.
 
+Other telephony providers (Twilio, SignalWire, Telnyx, Plivo; not yet tried with their real APIs): see
+[PROVIDERS.md](PROVIDERS.md#english).
+
 ### Installing
 
 **With Docker (recommended).** One script installs and starts everything on a VPS, a home server, a Linux or Windows PC,
@@ -157,6 +160,9 @@ obtained under those terms keep them.
 SwitchBoard est un portail web pour les comités bénévoles de l'appel à l'aide des AA. Il lit l'agenda de garde de chaque
 comité et tient son groupe de sonnerie voip.ms à jour, envoie des rappels par SMS et par SwitchBoard Chat aux bénévoles
 de garde, et envoie chaque mois par courriel les rapports des coûts et des statistiques d'appels.
+
+Autres fournisseurs de téléphonie (Twilio, SignalWire, Telnyx, Plivo ; pas encore essayés avec leur API réelle) :
+voir [PROVIDERS.md](PROVIDERS.md#francais).
 
 ### Installer
 
