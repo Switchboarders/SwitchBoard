@@ -67,6 +67,9 @@
 					<option value="newcomer" <?php echo ($macro['macro_tags'] === 'newcomer') ? 'selected' : '';?>>newcomer</option>
 					<option value="newcomerweb" <?php echo ($macro['macro_tags'] === 'newcomerweb') ? 'selected' : '';?>>newcomerweb</option>
 					<option value="no_respondent" <?php echo ($macro['macro_tags'] === 'no_respondent') ? 'selected' : '';?>>no_respondent</option>
+					<option value="help" <?php echo ($macro['macro_tags'] === 'help') ? 'selected' : '';?>>help</option>
+					<option value="sms_brand" <?php echo ($macro['macro_tags'] === 'sms_brand') ? 'selected' : '';?>>sms_brand</option>
+					<option value="sms_help_contact" <?php echo ($macro['macro_tags'] === 'sms_help_contact') ? 'selected' : '';?>>sms_help_contact</option>
 				</select>
 				</p>
 				<?php /* Macro tags config non utilisé pour le moment */ ?>
