@@ -3605,3 +3605,8 @@ msgstr ""
 #: portail/useraccess.php:187
 msgid "Se reconnecter"
 msgstr ""
+
+#: portail/pages/utilisateur/userdiagnostic.php
+#: portail/pages/admin/userstatsreportpage.php
+msgid "Utilisateur introuvable"
+msgstr ""

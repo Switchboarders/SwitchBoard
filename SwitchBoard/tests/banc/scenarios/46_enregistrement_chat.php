@@ -40,6 +40,13 @@ verifie(count($envoyees) === 1 && ($envoyees[0]['macro_info']['macro_name'] ?? '
 verifie(lectures($adresse, 'Macro enregistrée (banc)') === [1, 0], "macro modifiée : la réponse est dite une fois, pas au rechargement");
 verifie(count($commandesChat('update_macro')) === 1, "macro modifiée : recharger la page n'envoie rien de plus");
 
+// Le navigateur ignore un formulaire imbriqué et rattache ses champs à celui qui l'entoure : le formulaire de saisie doit se
+// fermer avant le premier bouton Delete, sinon « Soumettre » envoie delete=true.
+$page = requetePortail($adresseMacro)['page'];
+$debut = strpos($page, 'id="modifymacroform"');
+$saisie = $debut === false ? '' : substr($page, $debut, strpos($page, '</form>', $debut) - $debut);
+verifie(str_contains($saisie, 'type="submit"') && !str_contains($saisie, '<form') && !str_contains($saisie, "name='delete'"), "macros : le formulaire de saisie ne contient aucun bouton de suppression");
+
 // --- Macros : supprimer (un bouton POST, avec jeton ; jamais un lien) ---
 viderJournalFaux();
 $page = requetePortail($adresse)['page'];

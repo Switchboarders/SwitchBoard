@@ -45,7 +45,7 @@
 		 <?php echo boutonRetour($this->webpageparent->databasemanager); ?>
 		<h2 class="login-header"><?php echo(_("Informations SwitchBoard Chat"));?></h2>
 
-		<form id="modifymacroform" name="modifymacroform" class="login-container" action=""  onsubmit="return validateForm()" method="post">
+		<div class="login-container">
 			<?php echo ligneNomUtilisateur($this->webpageparent->databasemanager,$currentuserid); ?>
 			<div class="login-title"><?php echo(_("Modifier ou insérer Macro SB Chat:"));?></div>
 			
@@ -54,10 +54,13 @@
 				echo "No macro with this name !!";
 			}elseif($modifierUneMacro){
 				?>
+				<?php /* Le formulaire se ferme avant la liste : les boutons Delete sont des formulaires, et un
+				         formulaire imbriqué est ignoré par le navigateur (« Soumettre » supprimait alors la première macro). */ ?>
+				<form id="modifymacroform" name="modifymacroform" action=""  onsubmit="return validateForm()" method="post">
 				<?php echo csrfField();?>
 				<input type="hidden" name="id_macro" value="<?php echo htmlspecialchars($macro['id_macro']);?>">
 				<div class="login-title"><?php echo(_("Nom du macro : "));?></div>
-				<p><input value="<?php echo htmlspecialchars($macro['macro_name']);?>" name="macro_name" type="text" placeholder="<?php echo(_("Nom du macro"));?>"></p>
+				<p><input value="<?php echo htmlspecialchars($macro['macro_name']);?>" name="macro_name" type="text" required pattern=".*\S.*" placeholder="<?php echo(_("Nom du macro"));?>"></p>
 				<div class="login-title"><?php echo(_("Texte du macro : "));?></div>
 				<p><textarea name="macro_text" placeholder="<?php echo(_("Texte du macro"));?>"><?php echo htmlspecialchars($macro['macro_text']);?></textarea></p>
 				<div class="login-title"><?php echo(_("Tag du macro : "));?></div>
@@ -74,6 +77,7 @@
 				</p>
 				<?php /* Macro tags config non utilisé pour le moment */ ?>
 				<p><input type="submit" value="<?php echo(_("Soumettre"));?>"></p>
+				</form>
 				<?php
 			}
 			echo "<H2 ><A href='managementportal.php?page=sbchatmacros&id_macro=-1&iduser=$currentuserid'>Nouveau macro</A></H2>";
@@ -136,7 +140,7 @@
 			// la refonte de sécurité interdit. La configuration SBChat/MAS se fait sur
 			// ?page=sbchatinfo, la seule référence (voir SBCHAT-SETUP.md).
 			?>
-		  </form>
+		  </div>
 
 		</div>
 		</section>

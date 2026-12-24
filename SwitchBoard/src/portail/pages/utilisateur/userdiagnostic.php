@@ -1,6 +1,11 @@
 <?php
 // Diagnostic d'un comité : on fait les tests ici (voip.ms, téléchargement de l'agenda), la vue ne fait qu'afficher les résultats
 $infos = $this->webpageparent->userinformations;
+// Adresse sans iduser, ou utilisateur disparu : un message plutôt qu'une erreur 500
+if (!$this->webpageparent->databasemanager->getuserbyid($_GET['iduser'] ?? 0)) {
+	echo boutonRetourConsole()."<p>"._("Utilisateur introuvable")."</p>";
+	return;
+}
 $ligneNomUtilisateur = ligneNomUtilisateur($this->webpageparent->databasemanager,$_GET['iduser']);
 $infos->getUserinfofromdatabase($_GET['iduser']);
 $lienInfosUtilisateur = "<a href='?page=userinfo&iduser=".intval($_GET['iduser'])."'>"._("Éditer informations utilisateur")."</a>";

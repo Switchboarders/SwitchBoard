@@ -3868,3 +3868,8 @@ msgstr "Se reconnecter"
 
 #~ msgid "Taux de change USD → CAD utilisé : %s (source : %s)"
 #~ msgstr "Taux de change USD → CAD utilisé : %s (source : %s)"
+
+#: portail/pages/utilisateur/userdiagnostic.php
+#: portail/pages/admin/userstatsreportpage.php
+msgid "Utilisateur introuvable"
+msgstr ""

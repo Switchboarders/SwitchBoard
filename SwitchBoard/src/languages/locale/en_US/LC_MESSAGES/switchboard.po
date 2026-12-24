@@ -4232,3 +4232,8 @@ msgstr "No email address: this account will receive neither reports nor notices 
 
 msgid "GitHub n'a pas donné le commit de la branche %s (branche introuvable, GitHub en panne ou limite de requêtes)."
 msgstr "GitHub did not give the commit of branch %s (branch not found, GitHub down or rate limit)."
+
+#: portail/pages/utilisateur/userdiagnostic.php
+#: portail/pages/admin/userstatsreportpage.php
+msgid "Utilisateur introuvable"
+msgstr "User not found"
